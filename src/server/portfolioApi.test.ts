@@ -10,11 +10,25 @@ import {
 } from './portfolioRuntime.mjs';
 
 test('getHealthPayload reflects GEMINI_API_KEY and email provider configuration', () => {
-  const prevGemini = process.env.GEMINI_API_KEY;
-  const prevResend = process.env.RESEND_API_KEY;
+  const keys = [
+    'GEMINI_API_KEY',
+    'RESEND_API_KEY',
+    'WEB3FORMS_ACCESS_KEY',
+    'CONTACT_WEBHOOK_URL',
+  ];
+  const previousValues = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   try {
-    delete process.env.GEMINI_API_KEY;
-    delete process.env.RESEND_API_KEY;
+    for (const key of keys) delete process.env[key];
+    assert.deepEqual(getHealthPayload(), {
+      ok: true,
+      chatConfigured: false,
+      contactEmailConfigured: false,
+    });
+
+    process.env.GEMINI_API_KEY = '   ';
+    process.env.RESEND_API_KEY = '   ';
+    process.env.WEB3FORMS_ACCESS_KEY = '   ';
+    process.env.CONTACT_WEBHOOK_URL = '   ';
     assert.deepEqual(getHealthPayload(), {
       ok: true,
       chatConfigured: false,
@@ -29,10 +43,10 @@ test('getHealthPayload reflects GEMINI_API_KEY and email provider configuration'
       contactEmailConfigured: true,
     });
   } finally {
-    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = prevGemini;
-    if (prevResend === undefined) delete process.env.RESEND_API_KEY;
-    else process.env.RESEND_API_KEY = prevResend;
+    for (const [key, value] of Object.entries(previousValues)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });
 

@@ -147,11 +147,11 @@ export function isTransientModelError(err) {
 export function getHealthPayload() {
   return {
     ok: true,
-    chatConfigured: Boolean(process.env.GEMINI_API_KEY),
+    chatConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
     contactEmailConfigured: Boolean(
-      process.env.RESEND_API_KEY ||
-        process.env.WEB3FORMS_ACCESS_KEY ||
-        process.env.CONTACT_WEBHOOK_URL
+      process.env.RESEND_API_KEY?.trim() ||
+        process.env.WEB3FORMS_ACCESS_KEY?.trim() ||
+        process.env.CONTACT_WEBHOOK_URL?.trim()
     ),
   };
 }
