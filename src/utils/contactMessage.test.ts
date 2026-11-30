@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildMailtoHref,
   isTransientModelError,
   validateContactPayload,
 } from './contactMessage';
@@ -31,16 +30,7 @@ test('validateContactPayload rejects missing name, invalid email, or empty topic
   assert.equal(validateContactPayload({ name: 'Ada', email: 'ada@b.com', topic: ' ', message: ' ' }).ok, false);
 });
 
-test('buildMailtoHref builds URI-encoded mailto link and isTransientModelError distinguishes errors', () => {
-  const href = buildMailtoHref({
-    name: 'Priya Nair',
-    email: 'priya@example.com',
-    topic: 'Collaboration',
-    message: 'Hello Apaar',
-  });
-  assert.ok(href.startsWith('mailto:apaaragarwal117@gmail.com?subject='));
-  assert.ok(href.includes('Priya%20Nair'));
-
+test('isTransientModelError distinguishes temporary service errors from invalid requests', () => {
   assert.equal(isTransientModelError(new Error('503 high demand')), true);
   assert.equal(isTransientModelError(new Error('Request timed out')), true);
   assert.equal(isTransientModelError(new Error('403 PERMISSION_DENIED')), false);

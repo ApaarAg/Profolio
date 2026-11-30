@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, CheckCircle2, Loader2, SendHorizontal } from 'lucide-react';
-import {
-  buildMailtoHref,
-  validateContactPayload,
-  type ContactPayload,
-} from '../utils/contactMessage';
+import { CheckCircle2, CircleAlert, Loader2, SendHorizontal } from 'lucide-react';
+import { validateContactPayload, type ContactPayload } from '../utils/contactMessage';
 import { EDITORIAL_EASE } from './ui/MotionPrimitives';
 
 interface ContactReceipt {
@@ -50,7 +46,7 @@ export function ContactFormCard({ idPrefix, compact = false }: ContactFormCardPr
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
-        setFormError(data.error || 'Unable to send your message right now. Please try emailing directly.');
+        setFormError(data.error || 'Unable to send your message right now. Please try again.');
         return;
       }
 
@@ -68,38 +64,52 @@ export function ContactFormCard({ idPrefix, compact = false }: ContactFormCardPr
         deliveredVia,
         payload: validated.data,
       });
-      setName('');
-      setEmail('');
-      setTopic('');
-      setMessage('');
+      if (deliveredVia === 'email' || deliveredVia === 'webhook') {
+        setName('');
+        setEmail('');
+        setTopic('');
+        setMessage('');
+      }
     } catch {
-      setFormError('Network error sending message. Please try emailing apaaragarwal117@gmail.com directly.');
+      setFormError("Network error. Your message wasn't sent. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
   if (receipt) {
-    const receiptSummary =
-      receipt.deliveredVia === 'email' || receipt.deliveredVia === 'webhook'
-        ? 'has been sent directly to Apaar'
+    const wasEmailed = receipt.deliveredVia === 'email';
+    const wasDelivered =
+      wasEmailed || receipt.deliveredVia === 'webhook';
+    const receiptSummary = wasEmailed
+      ? 'was emailed to Apaar successfully'
+      : receipt.deliveredVia === 'webhook'
+        ? 'was delivered successfully'
         : receipt.deliveredVia === 'ephemeral'
-          ? 'is ready to send — click Open in Email App below to deliver directly to apaaragarwal117@gmail.com'
-          : 'has been saved';
+          ? 'could not be sent by email and may not be saved permanently'
+          : 'was saved on the server, but the email could not be sent';
 
     return (
       <motion.div
         className="modal-success ct-receipt"
+        role="status"
+        aria-live="polite"
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
       >
         <div className="vm-inline-icon-btn ct-receipt-head">
-          <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+          {wasDelivered ? (
+            <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <CircleAlert size={16} strokeWidth={2} aria-hidden="true" />
+          )}
           <strong>
-            {receipt.deliveredVia === 'email' || receipt.deliveredVia === 'webhook'
-              ? 'Message sent.'
-              : 'Message received.'}
+            {wasEmailed
+              ? 'Email sent successfully.'
+              : wasDelivered
+                ? 'Message sent successfully.'
+                : 'Email could not be sent.'}
           </strong>
         </div>
         <p className="ct-receipt-body">
@@ -108,13 +118,6 @@ export function ContactFormCard({ idPrefix, compact = false }: ContactFormCardPr
           <span className="tabular">{receipt.id}</span>).
         </p>
         <div className="ct-receipt-actions">
-          <a
-            href={buildMailtoHref(receipt.payload)}
-            className="btn-dark-outline vm-inline-icon-btn ct-receipt-btn"
-          >
-            <span>Open in Email App</span>
-            <ArrowUpRight size={13} strokeWidth={1.9} aria-hidden="true" />
-          </a>
           <button
             type="button"
             className="rv-text-action"
@@ -123,7 +126,7 @@ export function ContactFormCard({ idPrefix, compact = false }: ContactFormCardPr
               setFormError('');
             }}
           >
-            Send another message
+            {wasDelivered ? 'Send another message' : 'Try again'}
           </button>
         </div>
       </motion.div>

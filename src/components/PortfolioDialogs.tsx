@@ -130,20 +130,8 @@ export function PortfolioDialogs({
         </div>
 
         <p className="modal-sub">
-          Write directly to me at{' '}
-          <a href="mailto:apaaragarwal117@gmail.com" className="modal-link">
-            apaaragarwal117@gmail.com
-          </a>{' '}
-          or{' '}
-          <a
-            href="https://github.com/ApaarAg"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="modal-link"
-          >
-            github.com/ApaarAg
-          </a>
-          , or send a note below.
+          Email: apaaragarwal117@gmail.com · GitHub: github.com/ApaarAg. Send a note below and
+          submit it without leaving the site.
         </p>
 
         <ContactFormCard idPrefix="modal-contact" compact />

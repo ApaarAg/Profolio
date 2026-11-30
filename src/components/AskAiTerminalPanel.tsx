@@ -7,13 +7,57 @@ import {
 } from '../utils/usePortfolioChat';
 import { EDITORIAL_EASE } from './ui/MotionPrimitives';
 
-function renderFormattedText(text: string): React.ReactNode {
+function renderInlineText(text: string): React.ReactNode {
   const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return <strong key={idx}>{part.slice(2, -2)}</strong>;
     }
     return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function renderFormattedText(text: string): React.ReactNode {
+  const blocks = String(text || '')
+    .replace(/\r\n?/g, '\n')
+    .trim()
+    .split(/\n\s*\n/)
+    .filter(Boolean);
+
+  return blocks.map((block, blockIndex) => {
+    const lines = block.split('\n').map((line) => line.trim());
+    const isListItem = (line: string) => /^\s*(?:[-*•]|\d+[.)])\s+/.test(line);
+    const firstListIndex = lines.findIndex(isListItem);
+    const listLines = firstListIndex < 0 ? [] : lines.slice(firstListIndex);
+    const isListBlock = listLines.length > 0 && listLines.every(isListItem);
+
+    if (isListBlock) {
+      const items = listLines.map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ''));
+      const isNumbered = /^\s*\d+[.)]\s+/.test(listLines[0]);
+      const List = isNumbered ? 'ol' : 'ul';
+
+      return (
+        <React.Fragment key={blockIndex}>
+          {firstListIndex > 0 && <p>{renderInlineText(lines.slice(0, firstListIndex).join(' '))}</p>}
+          <List>
+            {items.map((item, itemIndex) => (
+              <li key={itemIndex}>{renderInlineText(item)}</li>
+            ))}
+          </List>
+        </React.Fragment>
+      );
+    }
+
+    return (
+      <p key={blockIndex}>
+        {lines.map((line, lineIndex) => (
+          <React.Fragment key={lineIndex}>
+            {lineIndex > 0 && <br />}
+            {renderInlineText(line)}
+          </React.Fragment>
+        ))}
+      </p>
+    );
   });
 }
 

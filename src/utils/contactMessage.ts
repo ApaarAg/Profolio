@@ -58,14 +58,6 @@ export function validateContactPayload(body: unknown):
   };
 }
 
-export function buildMailtoHref(payload: ContactPayload, recipient = 'apaaragarwal117@gmail.com'): string {
-  const subject = encodeURIComponent(`[Portfolio] ${payload.topic || 'Direct Inquiry'} — ${payload.name}`);
-  const body = encodeURIComponent(
-    `From: ${payload.name} (${payload.email})\nTopic: ${payload.topic || 'Portfolio Inquiry'}\n\n${payload.message}`
-  );
-  return `mailto:${recipient}?subject=${subject}&body=${body}`;
-}
-
 export function isTransientModelError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   if (
