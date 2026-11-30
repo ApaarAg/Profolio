@@ -11,6 +11,7 @@ import { EDITORIAL_EASE } from './ui/MotionPrimitives';
 interface ContactReceipt {
   id: string;
   receivedAt: string;
+  deliveredVia: 'email' | 'webhook' | 'stored' | 'ephemeral';
   payload: ContactPayload;
 }
 
@@ -53,9 +54,18 @@ export function ContactFormCard({ idPrefix, compact = false }: ContactFormCardPr
         return;
       }
 
+      const deliveredVia =
+        data.deliveredVia === 'email' ||
+        data.deliveredVia === 'webhook' ||
+        data.deliveredVia === 'stored' ||
+        data.deliveredVia === 'ephemeral'
+          ? data.deliveredVia
+          : 'stored';
+
       setReceipt({
         id: String(data.id || 'saved'),
         receivedAt: String(data.receivedAt || new Date().toISOString()),
+        deliveredVia,
         payload: validated.data,
       });
       setName('');
@@ -70,6 +80,13 @@ export function ContactFormCard({ idPrefix, compact = false }: ContactFormCardPr
   };
 
   if (receipt) {
+    const receiptSummary =
+      receipt.deliveredVia === 'email' || receipt.deliveredVia === 'webhook'
+        ? 'has been sent directly to Apaar'
+        : receipt.deliveredVia === 'ephemeral'
+          ? 'is ready to send — click Open in Email App below to deliver directly to apaaragarwal117@gmail.com'
+          : 'has been saved';
+
     return (
       <motion.div
         className="modal-success ct-receipt"
@@ -79,11 +96,15 @@ export function ContactFormCard({ idPrefix, compact = false }: ContactFormCardPr
       >
         <div className="vm-inline-icon-btn ct-receipt-head">
           <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
-          <strong>Message received.</strong>
+          <strong>
+            {receipt.deliveredVia === 'email' || receipt.deliveredVia === 'webhook'
+              ? 'Message sent.'
+              : 'Message received.'}
+          </strong>
         </div>
         <p className="ct-receipt-body">
           Thank you, {receipt.payload.name}. Your note regarding{' '}
-          <strong>{receipt.payload.topic}</strong> has been saved (ref{' '}
+          <strong>{receipt.payload.topic}</strong> {receiptSummary} (ref{' '}
           <span className="tabular">{receipt.id}</span>).
         </p>
         <div className="ct-receipt-actions">

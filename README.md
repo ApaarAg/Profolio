@@ -37,7 +37,12 @@ Personal portfolio and research showcase for **Apaar Agarwal** (`B.Tech Computer
 
 ```text
 ├── index.html                  # Document shell, base design tokens, Hero & About markup
-├── server.ts                   # Express server + Vite middleware + /api/chat route
+├── server.ts                   # Express server + Vite middleware for local / AI Studio runtime
+├── vercel.json                 # Vercel build output + /api/* serverless routing config
+├── api/
+│   ├── chat.ts                 # Vercel Serverless Function for POST /api/chat
+│   ├── contact.ts              # Vercel Serverless Function for POST /api/contact
+│   └── health.ts               # Vercel Serverless Function for GET /api/health
 ├── .env.example                # Environment variable template
 ├── package.json                # Scripts and dependencies
 └── src/
@@ -46,6 +51,8 @@ Personal portfolio and research showcase for **Apaar Agarwal** (`B.Tech Computer
     ├── index.css               # Global Tailwind v4, interactive widgets, Process & heading styles
     ├── fluidHeroController.ts  # Hero fluid portrait canvas + SVG clip-path controller
     ├── heroEnhancer.ts         # Hero entrance stagger, KPI tickers, scroll parallax & nav scroll-spy
+    ├── server/
+    │   └── portfolioApi.ts     # Shared Gemini chat & contact delivery logic (Express + Vercel)
     ├── components/
     │   ├── ResearchSection.tsx
     │   ├── VenturesSection.tsx
@@ -64,6 +71,7 @@ Personal portfolio and research showcase for **Apaar Agarwal** (`B.Tech Computer
     └── utils/
         ├── cursorAndScroll.ts (+ .test.ts)
         ├── fluidReveal.ts (+ .test.ts)
+        ├── contactMessage.ts (+ .test.ts)
         ├── portfolioChat.ts (+ .test.ts)
         └── orvanteMath.ts (+ .test.ts)
 ```
@@ -80,7 +88,7 @@ npm install
 
 ### 2. Configure Environment Variables
 
-Copy `.env.example` to `.env` and set your Gemini API key if using the portfolio terminal chat endpoint:
+Copy `.env.example` to `.env` (or add these under **Vercel → Project Settings → Environment Variables** before deploying):
 
 ```bash
 cp .env.example .env
@@ -88,7 +96,10 @@ cp .env.example .env
 
 | Variable | Description |
 | :--- | :--- |
-| `GEMINI_API_KEY` | Server-side API key used by `/api/chat` in `server.ts`. |
+| `GEMINI_API_KEY` | **Required for Ask AI.** Server-side Gemini API key used by `/api/chat`. |
+| `RESEND_API_KEY` | **Optional for Contact Me emails on Vercel.** Sends form messages directly to `CONTACT_TO_EMAIL`. |
+| `WEB3FORMS_ACCESS_KEY` | **Optional alternative to Resend** for forwarding Contact Me messages to email. |
+| `CONTACT_TO_EMAIL` | Destination inbox for Contact Me emails (defaults to `apaaragarwal117@gmail.com`). |
 | `APP_URL` | Hosted application URL for self-referential links. |
 
 ### 3. Run Locally
