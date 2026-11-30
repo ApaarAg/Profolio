@@ -3,11 +3,35 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import type { IncomingMessage, ServerResponse } from 'http';
+import chatHandler from '../../api/chat.ts';
+import contactHandler from '../../api/contact.ts';
+import healthHandler from '../../api/health.ts';
 import {
+  generateWithTimeout,
   getHealthPayload,
   processChatSubmission,
   processContactSubmission,
 } from './portfolioRuntime.mjs';
+
+function createMockResponse() {
+  const value = {
+    statusCode: 0,
+    body: '',
+    headers: new Map<string, string>(),
+    setHeader(name: string, headerValue: string | number | readonly string[]) {
+      this.headers.set(name, String(headerValue));
+    },
+    end(body?: string) {
+      this.body = body ?? '';
+    },
+  };
+  return { value, response: value as unknown as ServerResponse };
+}
+
+function createMockRequest(method: string, body?: unknown) {
+  return { method, body } as IncomingMessage & { body?: unknown };
+}
 
 test('getHealthPayload reflects GEMINI_API_KEY and email provider configuration', () => {
   const keys = [
@@ -119,5 +143,156 @@ test('processChatSubmission returns 503 with Vercel + AI Studio setup hint when 
     assert.match(res.body.error, /Vercel/);
   } finally {
     if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
+  }
+});
+
+test('generateWithTimeout aborts the in-flight request when its budget expires', async () => {
+  let signal: AbortSignal | undefined;
+  await assert.rejects(
+    generateWithTimeout(
+      (abortSignal) =>
+        new Promise((_, reject) => {
+          signal = abortSignal;
+          abortSignal.addEventListener('abort', () => reject(abortSignal.reason), {
+            once: true,
+          });
+        }),
+      10
+    ),
+    /Gemini request timed out\./
+  );
+  assert.ok(signal);
+  assert.equal(signal.aborted, true);
+});
+
+test('processChatSubmission sends the server Gemini key and returns the generated reply', async () => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  let requestUrl = '';
+  let requestHeaders = new Headers();
+
+  try {
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    globalThis.fetch = async (input, init) => {
+      requestUrl = String(input);
+      const request = input instanceof Request ? input : undefined;
+      requestHeaders = new Headers(init?.headers ?? request?.headers);
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: { role: 'model', parts: [{ text: 'Apaar builds AI projects.' }] },
+              finishReason: 'STOP',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const result = await processChatSubmission({ message: 'What does Apaar build?' });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body, {
+      reply: 'Apaar builds AI projects.',
+      model: 'gemini-4-hydrogen',
+    });
+    assert.match(requestUrl, /models\/gemini-4-hydrogen:generateContent/);
+    assert.equal(requestHeaders.get('x-goog-api-key'), 'test-gemini-key');
+  } finally {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('Vercel API routes answer health and report missing chat configuration', async () => {
+  const previousGemini = process.env.GEMINI_API_KEY;
+  const previousResend = process.env.RESEND_API_KEY;
+  const previousFetch = globalThis.fetch;
+  try {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.RESEND_API_KEY;
+
+    const health = createMockResponse();
+    healthHandler(createMockRequest('GET'), health.response);
+    assert.equal(health.value.statusCode, 200);
+    assert.deepEqual(JSON.parse(health.value.body), {
+      ok: true,
+      chatConfigured: false,
+      contactEmailConfigured: false,
+    });
+
+    const chat = createMockResponse();
+    await chatHandler(createMockRequest('POST', { message: 'Hello' }), chat.response);
+    assert.equal(chat.value.statusCode, 503);
+    assert.match(JSON.parse(chat.value.body).error, /GEMINI_API_KEY/);
+
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            { content: { role: 'model', parts: [{ text: 'Hello from the portfolio.' }] } },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    const successfulChat = createMockResponse();
+    await chatHandler(
+      createMockRequest('POST', { message: 'Say hello.' }),
+      successfulChat.response
+    );
+    assert.equal(successfulChat.value.statusCode, 200);
+    assert.deepEqual(JSON.parse(successfulChat.value.body), {
+      reply: 'Hello from the portfolio.',
+      model: 'gemini-4-hydrogen',
+    });
+  } finally {
+    if (previousGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousGemini;
+    if (previousResend === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previousResend;
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('Vercel contact route accepts a valid submission and delivers through Resend', async () => {
+  const previousResend = process.env.RESEND_API_KEY;
+  const previousFetch = globalThis.fetch;
+  const previousCwd = process.cwd();
+  const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'portfolio-contact-route-'));
+
+  try {
+    process.chdir(tmpDir);
+    process.env.RESEND_API_KEY = 'test-resend-key';
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ id: 'test-email-id' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+    const contact = createMockResponse();
+    await contactHandler(
+      createMockRequest('POST', {
+        name: 'Priya Nair',
+        email: 'priya@example.com',
+        topic: 'Research collaboration',
+        message: 'I would like to discuss your research.',
+      }),
+      contact.response
+    );
+    assert.equal(contact.value.statusCode, 201);
+    const result = JSON.parse(contact.value.body);
+    assert.equal(result.ok, true);
+    assert.match(result.id, /^msg_/);
+    assert.match(result.receivedAt, /^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(result.deliveredVia, 'email');
+    assert.equal(result.emailConfigured, true);
+  } finally {
+    process.chdir(previousCwd);
+    if (previousResend === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previousResend;
+    globalThis.fetch = previousFetch;
+    await fs.promises.rm(tmpDir, { recursive: true, force: true });
   }
 });

@@ -156,13 +156,23 @@ export function getHealthPayload() {
   };
 }
 
-export async function generateWithTimeout(promise, timeoutMs = 5000) {
+/**
+ * @template T
+ * @param {(signal: AbortSignal) => Promise<T>} generate
+ * @param {number} timeoutMs
+ * @returns {Promise<T>}
+ */
+export async function generateWithTimeout(generate, timeoutMs = 25000) {
+  const controller = new AbortController();
   let timer;
   try {
     return await Promise.race([
-      promise,
+      Promise.resolve().then(() => generate(controller.signal)),
       new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('Gemini request timed out.')), timeoutMs);
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error('Gemini request timed out.'));
+        }, timeoutMs);
       }),
     ]);
   } finally {
@@ -403,6 +413,8 @@ export async function processChatSubmission(rawBody) {
       headers: {
         'User-Agent': 'aistudio-build',
       },
+      timeout: 26000,
+      retryOptions: { attempts: 1 },
     },
   });
 
@@ -418,75 +430,76 @@ export async function processChatSubmission(rawBody) {
   ];
 
   const attempts = [
-    { model: 'gemini-4-hydrogen', useLowThinking: true, timeoutMs: 4000 },
-    { model: 'gemini-3.1-flash-lite', useLowThinking: false, timeoutMs: 6500 },
-    { model: 'gemini-3.1-flash-lite', useLowThinking: false, timeoutMs: 6500 },
+    { model: 'gemini-4-hydrogen', useLowThinking: true },
+    { model: 'gemini-3.1-flash-lite', useLowThinking: false },
   ];
 
-  let lastError = null;
-  for (let i = 0; i < attempts.length; i++) {
-    const { model, useLowThinking, timeoutMs } = attempts[i];
-    try {
-      const response = await generateWithTimeout(
-        ai.models.generateContent({
-          model,
-          contents,
-          config: {
-            systemInstruction: PORTFOLIO_SYSTEM_INSTRUCTION,
-            ...(useLowThinking
-              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-              : {}),
-          },
-        }),
-        timeoutMs
-      );
-      const reply = (response.text ?? '').trim();
-      if (!reply) {
-        lastError = new Error('Model returned an empty response.');
-        continue;
-      }
-      return { status: 200, body: { reply, model } };
-    } catch (err) {
-      lastError = err;
-      if (!isTransientModelError(err)) {
-        break;
-      }
-      if (i < attempts.length - 1) {
-        await new Promise((r) => setTimeout(r, 200));
-      }
-    }
-  }
-
-  let errMsg =
-    lastError instanceof Error
-      ? lastError.message
-      : 'Unable to reach Gemini service right now.';
   try {
-    const parsedErr = JSON.parse(errMsg);
-    if (parsedErr?.error?.message) {
-      errMsg = parsedErr.error.message;
+    const { response, model } = await generateWithTimeout(async (abortSignal) => {
+      let lastError = null;
+      for (let i = 0; i < attempts.length; i++) {
+        const { model, useLowThinking } = attempts[i];
+        try {
+          const response = await ai.models.generateContent({
+            model,
+            contents,
+            config: {
+              systemInstruction: PORTFOLIO_SYSTEM_INSTRUCTION,
+              abortSignal,
+              ...(useLowThinking
+                ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+                : {}),
+            },
+          });
+          if ((response.text ?? '').trim()) {
+            return { response, model };
+          }
+          lastError = new Error('Model returned an empty response.');
+        } catch (err) {
+          lastError = err;
+          if (abortSignal.aborted || !isTransientModelError(err)) {
+            throw err;
+          }
+        }
+
+        if (i < attempts.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+      }
+      throw lastError ?? new Error('Unable to reach Gemini service right now.');
+    }, 25000);
+
+    return { status: 200, body: { reply: response.text.trim(), model } };
+  } catch (err) {
+    let errMsg =
+      err instanceof Error ? err.message : 'Unable to reach Gemini service right now.';
+    try {
+      const parsedErr = JSON.parse(errMsg);
+      if (parsedErr?.error?.message) {
+        errMsg = parsedErr.error.message;
+      }
+    } catch {
+      // Keep plain error message as-is
     }
-  } catch {
-    // Keep plain error message as-is
-  }
 
-  if (
-    errMsg.includes('API_KEY_INVALID') ||
-    errMsg.includes('PERMISSION_DENIED') ||
-    errMsg.includes('403')
-  ) {
-    return {
-      status: 403,
-      body: {
-        error:
-          'API key error: please verify GEMINI_API_KEY in Vercel Environment Variables or Settings > Secrets.',
-      },
-    };
-  }
+    if (
+      errMsg.includes('API_KEY_INVALID') ||
+      errMsg.includes('PERMISSION_DENIED') ||
+      errMsg.includes('403')
+    ) {
+      return {
+        status: 403,
+        body: {
+          error:
+            'API key error: please verify GEMINI_API_KEY in Vercel Environment Variables or Settings > Secrets.',
+        },
+      };
+    }
 
-  const isUnavailable =
-    errMsg.toLowerCase().includes('high demand') ||
-    errMsg.toLowerCase().includes('timed out') ||
-    errMsg.includes('503');
-  return { status: isUnavailable ? 503 : 502, body: { error: errMsg } };
+    const isUnavailable =
+      errMsg.toLowerCase().includes('high demand') ||
+      errMsg.toLowerCase().includes('timed out') ||
+      errMsg.includes('503');
+    return { status: isUnavailable ? 503 : 502, body: { error: errMsg } };
+  }
 }

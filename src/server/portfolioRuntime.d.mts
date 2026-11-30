@@ -51,6 +51,10 @@ export function processContactSubmission(
 ): Promise<ContactSubmissionResult>;
 export function processChatSubmission(rawBody: unknown): Promise<ChatSubmissionResult>;
 export function isTransientModelError(err: unknown): boolean;
+export function generateWithTimeout<T>(
+  generate: (signal: AbortSignal) => Promise<T>,
+  timeoutMs?: number
+): Promise<T>;
 export function validateChatPayload(body: unknown):
   | { ok: true; message: string; history: Array<{ role: 'user' | 'model'; text: string }> }
   | { ok: false; error: string };
