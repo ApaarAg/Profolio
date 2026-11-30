@@ -40,6 +40,7 @@ test('CV filter and summary generation preserve key portfolio details', () => {
 
   const summary = buildCvSummaryText();
   assert.ok(summary.includes('APAAR AGARWAL'));
+  assert.ok(summary.includes('Batch of 2024-2028'));
   assert.ok(summary.includes('Pramana'));
   assert.ok(summary.includes('SURE'));
 });

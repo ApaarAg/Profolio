@@ -8,13 +8,67 @@ import {
   PORTFOLIO_SYSTEM_INSTRUCTION,
   validateChatPayload,
 } from './src/utils/portfolioChat.ts';
+import {
+  isTransientModelError,
+  validateContactPayload,
+} from './src/utils/contactMessage.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const CONTACT_STORE_PATH = path.resolve(__dirname, '.data', 'contact-messages.jsonl');
+
+async function generateWithTimeout<T>(promise: Promise<T>, timeoutMs = 11000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Gemini request timed out.')), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      chatConfigured: Boolean(process.env.GEMINI_API_KEY),
+    });
+  });
+
+  app.post('/api/contact', async (req, res) => {
+    const parsed = validateContactPayload(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+
+    const id = `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const receivedAt = new Date().toISOString();
+    const record = {
+      id,
+      receivedAt,
+      ...parsed.data,
+    };
+
+    try {
+      await fs.promises.mkdir(path.dirname(CONTACT_STORE_PATH), { recursive: true });
+      await fs.promises.appendFile(CONTACT_STORE_PATH, `${JSON.stringify(record)}\n`, 'utf8');
+      res.status(201).json({
+        ok: true,
+        id,
+        receivedAt,
+      });
+    } catch {
+      res.status(500).json({ error: 'Unable to save contact message right now.' });
+    }
+  });
 
   app.post('/api/chat', async (req, res) => {
     const parsed = validateChatPayload(req.body);
@@ -52,37 +106,42 @@ async function startServer() {
       },
     ];
 
+    const attempts: Array<{ model: string; useLowThinking: boolean }> = [
+      { model: 'gemini-4-hydrogen', useLowThinking: true },
+      { model: 'gemini-3.1-flash-lite', useLowThinking: false },
+      { model: 'gemini-3.1-flash-lite', useLowThinking: false },
+    ];
+
     let lastError: unknown = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let i = 0; i < attempts.length; i++) {
+      const { model, useLowThinking } = attempts[i];
       try {
-        const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            systemInstruction: PORTFOLIO_SYSTEM_INSTRUCTION,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        });
+        const response = await generateWithTimeout(
+          ai.models.generateContent({
+            model,
+            contents,
+            config: {
+              systemInstruction: PORTFOLIO_SYSTEM_INSTRUCTION,
+              ...(useLowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+            },
+          }),
+          11000
+        );
         const reply = (response.text ?? '').trim();
         if (!reply) {
-          res.status(502).json({ error: 'Model returned an empty response.' });
-          return;
+          lastError = new Error('Model returned an empty response.');
+          continue;
         }
-        res.json({ reply });
+        res.json({ reply, model });
         return;
       } catch (err) {
         lastError = err;
-        const msg = err instanceof Error ? err.message : String(err);
-        if (
-          msg.includes('400') ||
-          msg.includes('403') ||
-          msg.includes('404') ||
-          msg.includes('API_KEY_INVALID') ||
-          msg.includes('PERMISSION_DENIED')
-        ) {
+        if (!isTransientModelError(err)) {
           break;
         }
-        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        if (i < attempts.length - 1) {
+          await new Promise((r) => setTimeout(r, 350));
+        }
       }
     }
 
@@ -105,7 +164,10 @@ async function startServer() {
       });
       return;
     }
-    const isUnavailable = errMsg.toLowerCase().includes('high demand') || errMsg.includes('503');
+    const isUnavailable =
+      errMsg.toLowerCase().includes('high demand') ||
+      errMsg.toLowerCase().includes('timed out') ||
+      errMsg.includes('503');
     res.status(isUnavailable ? 503 : 502).json({ error: errMsg });
   });
 

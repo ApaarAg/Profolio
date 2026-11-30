@@ -34,7 +34,7 @@ export function CvSection() {
           <p className="section-kicker">Curriculum Vitae</p>
           <h2 className="section-title">Apaar Agarwal</h2>
           <div className="cv-meta-bar">
-            <span>B.Tech Computer Science (2026)</span>
+            <span>B.Tech Computer Science (Batch of 2024-2028)</span>
             <span aria-hidden="true">/</span>
             <span>AI &amp; ML Specialization</span>
             <span aria-hidden="true">/</span>
@@ -128,15 +128,16 @@ export function CvSection() {
             >
               <div>
                 <h3 className="cv-section-label">Education</h3>
-                <p className="cv-section-hint">Class of 2026</p>
+                <p className="cv-section-hint">Batch of 2024-2028</p>
               </div>
               <div className="cv-two-col">
                 <div>
                   <h4 className="cv-subhead">B.Tech in Computer Science &amp; Engineering</h4>
                   <p className="cv-body">
-                    Undergraduate fresher specializing in Artificial Intelligence and
-                    Machine Learning. Focused on bridging theory with shipped end-to-end
-                    software systems across vision, audio, and spatial data modeling.
+                    Computer Science undergraduate (Batch of 2024&ndash;2028)
+                    specializing in Artificial Intelligence and Machine Learning.
+                    Focused on bridging theory with shipped end-to-end software
+                    systems across vision, audio, and spatial data modeling.
                   </p>
                 </div>
                 <div>

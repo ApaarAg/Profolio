@@ -1,6 +1,6 @@
 # Apaar Agarwal — AI Systems, Research & Ventures Portfolio
 
-Personal portfolio and research showcase for **Apaar Agarwal** (`B.Tech Computer Science, Class of 2026`), presenting AI engineering flagship builds deployed on Vercel, ongoing research on Explainable AI and multi-rater uncertainty, entrepreneurial initiatives (**PRAMANA** and **SURE**), an interactive 4-step branding process breakdown, and a filterable Curriculum Vitae.
+Personal portfolio and research showcase for **Apaar Agarwal** (`B.Tech Computer Science, Batch of 2024-2028`), presenting AI engineering flagship builds deployed on Vercel, ongoing research on Explainable AI and multi-rater uncertainty, entrepreneurial initiatives (**PRAMANA** and **SURE**), an interactive 4-step branding process breakdown, and a filterable Curriculum Vitae.
 
 ---
 
@@ -16,11 +16,11 @@ Personal portfolio and research showcase for **Apaar Agarwal** (`B.Tech Computer
 - **Our Process** (`#process`): Interactive 4-phase branding methodology (**01. Discovery**, **02. Strategy**, **03. Design**, **04. Deployment**) with animated stage schematics, direction-aware transitions, deliverable ledgers, and effort breakdown bars.
 - **Flagship Builds & Earlier Explorations** (`#projects`): Interactive exhibition showcase and fullscreen preview lightbox for live Vercel deployments (`ECOsonic-`, `RoomAI`, `AftermathVision`, `Comic`) and vetted exploratory apps (`SonicDNA-2`, `CardioInsight`, `Customer-churn`).
 - **Curriculum Vitae** (`#cv`): Filterable CV sections with one-click plain-text summary copy.
+- **Contact Me & Ask AI** (`#contact` + Modal / Floating `Ask AI` Trigger): Server-backed contact form (`POST /api/contact`) with validation, reference receipt, and `mailto:` fallback alongside the embedded and fullscreen (`Cmd+K`) `/api/chat` Gemini AI assistant.
 - **Motion, Cursor & Scroll Craft**:
   - Custom `EditorialCursor` reticle (`Inspect`, `↗`, heading loupe, and magnetic CTA pull on fine-pointer desktops; suppressed inside the hero fluid portrait stage and on reduced motion / narrow screens).
   - Scroll-linked hero parallax depth, top `ScrollProgressRail`, scroll-velocity `ScrollKineticRibbon`, and circular `ScrollDepthOrb` back-to-top indicator.
   - Specular sheen and hairline underline hover feedback across display and section headings.
-- **AI Portfolio Terminal Chat** (`Cmd+K` / floating terminal trigger): Server-backed `/api/chat` assistant powered by `@google/genai` answering questions about Apaar's builds, stack, research, and experience.
 
 ---
 

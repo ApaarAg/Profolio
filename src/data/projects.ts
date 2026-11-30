@@ -238,7 +238,7 @@ export const CV_FILTERS: Array<{ id: CvFilterKey; label: string }> = [
 
 export function buildCvSummaryText(): string {
   return [
-    'APAAR AGARWAL — B.Tech Computer Science (Class of 2026) | AI & Machine Learning',
+    'APAAR AGARWAL — B.Tech Computer Science (Batch of 2024-2028) | AI & Machine Learning',
     'GitHub: https://github.com/ApaarAg | Vercel: https://vercel.com/apaarags-projects | Email: apaaragarwal117@gmail.com',
     '',
     'ABOUT & MINDSET:',
