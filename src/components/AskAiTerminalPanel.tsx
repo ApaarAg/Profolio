@@ -5,9 +5,17 @@ import {
   SUGGESTED_AI_PROMPTS,
   type TerminalMessage,
 } from '../utils/usePortfolioChat';
+import { ARCHIVE_BUILDS, FLAGSHIP_PROJECTS } from '../data/projects';
 import { EDITORIAL_EASE } from './ui/MotionPrimitives';
 
-function renderInlineText(text: string): React.ReactNode {
+const KNOWN_PORTFOLIO_LINKS = new Set([
+  'https://github.com/ApaarAg',
+  'https://vercel.com/apaarags-projects',
+  ...FLAGSHIP_PROJECTS.flatMap(({ liveUrl, repoUrl }) => [liveUrl, repoUrl]),
+  ...ARCHIVE_BUILDS.flatMap(({ liveUrl, repoUrl }) => [liveUrl, repoUrl]),
+]);
+
+function renderBoldText(text: string): React.ReactNode {
   const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
@@ -17,7 +25,44 @@ function renderInlineText(text: string): React.ReactNode {
   });
 }
 
-function renderFormattedText(text: string): React.ReactNode {
+function renderInlineText(text: string): React.ReactNode {
+  const linkPattern = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)|(https:\/\/[^\s<>()]+)/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = linkPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(<React.Fragment key={key++}>{renderBoldText(text.slice(lastIndex, match.index))}</React.Fragment>);
+    }
+
+    const isMarkdownLink = Boolean(match[1]);
+    const rawUrl = (isMarkdownLink ? match[2] : match[3]) ?? '';
+    const trailingPunctuation = isMarkdownLink ? '' : rawUrl.match(/[.,!?;:]+$/)?.[0] ?? '';
+    const href = trailingPunctuation ? rawUrl.slice(0, -trailingPunctuation.length) : rawUrl;
+    const label = isMarkdownLink ? match[1] : href;
+
+    if (KNOWN_PORTFOLIO_LINKS.has(href)) {
+      nodes.push(
+        <a key={key++} href={href} target="_blank" rel="noopener noreferrer">
+          {renderBoldText(label)}
+        </a>
+      );
+      if (trailingPunctuation) nodes.push(trailingPunctuation);
+    } else {
+      nodes.push(<React.Fragment key={key++}>{match[0]}</React.Fragment>);
+    }
+    lastIndex = linkPattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(<React.Fragment key={key}>{renderBoldText(text.slice(lastIndex))}</React.Fragment>);
+  }
+  return nodes;
+}
+
+export function renderFormattedText(text: string): React.ReactNode {
   const blocks = String(text || '')
     .replace(/\r\n?/g, '\n')
     .trim()

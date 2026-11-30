@@ -132,17 +132,37 @@ test('processContactSubmission stores record locally when no email key is set an
   }
 });
 
-test('processChatSubmission returns 503 with Vercel + AI Studio setup hint when GEMINI_API_KEY is missing', async () => {
+test('processChatSubmission returns a plain unavailable message when the Gemini key is missing', async () => {
   const prevGemini = process.env.GEMINI_API_KEY;
   try {
     delete process.env.GEMINI_API_KEY;
     const res = await processChatSubmission({ message: 'Hello', history: [] });
     assert.equal(res.status, 503);
     assert.ok('error' in res.body);
-    assert.match(res.body.error, /GEMINI_API_KEY/);
-    assert.match(res.body.error, /Vercel/);
+    assert.equal(res.body.error, 'Ask AI is temporarily unavailable. Please try again later.');
   } finally {
     if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
+  }
+});
+
+test('processChatSubmission replaces provider timeout details with a friendly retry message', async () => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  try {
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    globalThis.fetch = async () => {
+      throw new Error('Gemini request timed out after 25000ms');
+    };
+
+    const result = await processChatSubmission({ message: 'What does Apaar build?' });
+    assert.equal(result.status, 503);
+    assert.deepEqual(result.body, {
+      error: 'The assistant is taking longer than expected. Please try again.',
+    });
+  } finally {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+    globalThis.fetch = previousFetch;
   }
 });
 
@@ -225,7 +245,10 @@ test('Vercel API routes answer health and report missing chat configuration', as
     const chat = createMockResponse();
     await chatHandler(createMockRequest('POST', { message: 'Hello' }), chat.response);
     assert.equal(chat.value.statusCode, 503);
-    assert.match(JSON.parse(chat.value.body).error, /GEMINI_API_KEY/);
+    assert.equal(
+      JSON.parse(chat.value.body).error,
+      'Ask AI is temporarily unavailable. Please try again later.'
+    );
 
     process.env.GEMINI_API_KEY = 'test-gemini-key';
     globalThis.fetch = async () =>

@@ -44,6 +44,7 @@ STYLE RULES:
 - Start with the direct answer; skip filler introductions.
 - For a simple question, use 2 to 4 short sentences. For comparisons or several facts, use a brief intro and concise - bullet lines with one idea per bullet.
 - When asked about any project, use concise bullets: one bullet per project, or up to three bullets for a single project. Include only its purpose and the most important verified technology or result; add detail only when asked.
+- When asked for project links, provide the exact GitHub repository and live site URLs listed above as markdown links labeled "GitHub" and "Live site". Include both when both are available. Never invent, repair, or guess a URL; for an unlisted link, use the confirmed-information response above.
 - Use **bold** sparingly for project names and key terms. Keep paragraphs short. Do not use # headings, tables, code fences, or dense walls of text.
 - If a detail is not stated here, say you do not have confirmed information and do not guess. Point visitors to apaaragarwal117@gmail.com when they need an answer only Apaar can provide.
 - Be direct and authentic; avoid corporate buzzwords and hype.`;
@@ -407,10 +408,7 @@ export async function processChatSubmission(rawBody) {
   if (!apiKey) {
     return {
       status: 503,
-      body: {
-        error:
-          'GEMINI_API_KEY is missing on the server. Add GEMINI_API_KEY in Vercel Environment Variables (or Settings > Secrets in AI Studio) and redeploy.',
-      },
+      body: { error: 'Ask AI is temporarily unavailable. Please try again later.' },
     };
   }
 
@@ -496,17 +494,35 @@ export async function processChatSubmission(rawBody) {
     ) {
       return {
         status: 403,
-        body: {
-          error:
-            'API key error: please verify GEMINI_API_KEY in Vercel Environment Variables or Settings > Secrets.',
-        },
+        body: { error: 'Ask AI is temporarily unavailable. Please try again later.' },
+      };
+    }
+
+    const normalizedError = errMsg.toLowerCase();
+    if (
+      normalizedError.includes('timed out') ||
+      normalizedError.includes('timeout') ||
+      normalizedError.includes('deadline exceeded')
+    ) {
+      return {
+        status: 503,
+        body: { error: 'The assistant is taking longer than expected. Please try again.' },
       };
     }
 
     const isUnavailable =
-      errMsg.toLowerCase().includes('high demand') ||
-      errMsg.toLowerCase().includes('timed out') ||
-      errMsg.includes('503');
-    return { status: isUnavailable ? 503 : 502, body: { error: errMsg } };
+      normalizedError.includes('high demand') ||
+      normalizedError.includes('unavailable') ||
+      normalizedError.includes('resource_exhausted') ||
+      normalizedError.includes('429') ||
+      normalizedError.includes('503');
+    return {
+      status: isUnavailable ? 503 : 502,
+      body: {
+        error: isUnavailable
+          ? 'Ask AI is busy right now. Please try again shortly.'
+          : "I couldn't get an answer just now. Please try again.",
+      },
+    };
   }
 }

@@ -54,13 +54,27 @@ export function usePortfolioChat() {
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok || !data.reply) {
+          const responseError = typeof data.error === 'string' ? data.error : '';
+          const normalizedError = responseError.toLowerCase();
+          const isTimeout =
+            resp.status === 504 ||
+            normalizedError.includes('taking longer than expected') ||
+            normalizedError.includes('timed out') ||
+            normalizedError.includes('timeout');
+          const hasTechnicalDetail =
+            /gemini|api.?key|vercel|\b(?:502|503|504)\b|internal server/i.test(responseError);
+          const friendlyError = isTimeout
+            ? 'The assistant is taking longer than expected. Please try again.'
+            : resp.status >= 500 || hasTechnicalDetail
+              ? 'Ask AI is temporarily unavailable. Please try again shortly.'
+              : responseError || 'I could not answer that. Please try a different question.';
           setMessages((prev) =>
             prev.map((m) =>
               m.id === modelMsgId
                 ? {
                     ...m,
                     kind: 'error',
-                    text: data.error || `Unable to respond (${resp.status}).`,
+                    text: friendlyError,
                     failedPrompt: text,
                   }
                 : m
@@ -82,14 +96,19 @@ export function usePortfolioChat() {
           });
         }
         return true;
-      } catch {
+      } catch (error) {
+        const isTimeout =
+          error instanceof DOMException &&
+          (error.name === 'TimeoutError' || error.name === 'AbortError');
         setMessages((prev) =>
           prev.map((m) =>
             m.id === modelMsgId
               ? {
                   ...m,
                   kind: 'error',
-                  text: 'Network error contacting AI assistant.',
+                  text: isTimeout
+                    ? 'The assistant is taking longer than expected. Please try again.'
+                    : "I couldn't connect to Ask AI. Please check your connection and try again.",
                   failedPrompt: text,
                 }
               : m
