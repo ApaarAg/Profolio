@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { getHealthPayload } from '../src/server/portfolioApi.ts';
+import { getHealthPayload } from '../src/server/portfolioRuntime.mjs';
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
   if (req.method === 'OPTIONS') {

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { processContactSubmission, readJsonBody } from '../src/server/portfolioApi.ts';
+import { processContactSubmission, readJsonBody } from '../src/server/portfolioRuntime.mjs';
 
 type ReqWithBody = IncomingMessage & { body?: unknown };
 

@@ -7,7 +7,7 @@ import {
   getHealthPayload,
   processChatSubmission,
   processContactSubmission,
-} from './src/server/portfolioApi.ts';
+} from './src/server/portfolioRuntime.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -52,7 +52,7 @@ Personal portfolio and research showcase for **Apaar Agarwal** (`B.Tech Computer
     ├── fluidHeroController.ts  # Hero fluid portrait canvas + SVG clip-path controller
     ├── heroEnhancer.ts         # Hero entrance stagger, KPI tickers, scroll parallax & nav scroll-spy
     ├── server/
-    │   └── portfolioApi.ts     # Shared Gemini chat & contact delivery logic (Express + Vercel)
+    │   └── portfolioRuntime.mjs # Shared Gemini chat & contact delivery logic (Express + Vercel)
     ├── components/
     │   ├── ResearchSection.tsx
     │   ├── VenturesSection.tsx

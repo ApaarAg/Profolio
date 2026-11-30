@@ -7,7 +7,7 @@ import {
   getHealthPayload,
   processChatSubmission,
   processContactSubmission,
-} from './portfolioApi.ts';
+} from './portfolioRuntime.mjs';
 
 test('getHealthPayload reflects GEMINI_API_KEY and email provider configuration', () => {
   const prevGemini = process.env.GEMINI_API_KEY;
