@@ -182,7 +182,7 @@ export function AskAiTerminalPanel({
         <div className="ai-term-banner">
           <strong>Ask Me Anything</strong>
           <br />
-          Ask about my research on prediction, uncertainty &amp; rater disagreement, Pramana, SURE, ECOsonic-, RoomAI, or my Batch of 2024-2028 background.
+          Ask about my uncertainty research, Pramana, SURE, ECOsonic-, RoomAI, or stack.
         </div>
 
         <AnimatePresence initial={false}>

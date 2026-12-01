@@ -134,19 +134,15 @@ export function CvSection() {
                 <div>
                   <h4 className="cv-subhead">B.Tech in Computer Science &amp; Engineering</h4>
                   <p className="cv-body">
-                    Computer Science undergraduate (Batch of 2024&ndash;2028)
-                    specializing in Artificial Intelligence and Machine Learning.
-                    Focused on bridging theory with shipped end-to-end software
-                    systems across vision, audio, and spatial data modeling.
+                    Undergraduate (Batch of 2024&ndash;2028) specializing in AI &amp;
+                    ML&mdash;shipping end-to-end systems across vision, audio, and 3D.
                   </p>
                 </div>
                 <div>
-                  <h4 className="cv-subhead">Core Coursework &amp; Self-Study</h4>
+                  <h4 className="cv-subhead">Core Coursework</h4>
                   <p className="cv-body">
-                    Machine Learning, Deep Learning, Computer Vision, Graph Neural
-                    Networks (PyTorch Geometric), Molecular ML (DeepChem), Data
-                    Structures &amp; Algorithms, Linear Algebra &amp; Probability,
-                    Operating Systems, and Database Management Systems.
+                    ML, Deep Learning, Computer Vision, Graph Neural Networks
+                    (PyTorch Geometric), DSA, Linear Algebra &amp; Probability, OS, DBMS.
                   </p>
                 </div>
               </div>
@@ -171,24 +167,20 @@ export function CvSection() {
                 <div>
                   <h4 className="cv-subhead">AI &amp; Machine Learning</h4>
                   <p className="cv-body">
-                    PyTorch, TensorFlow, Scikit-learn, Siamese Deep Learning,
-                    YOLO11s, Depth Anything V2, BirdNET+, Computer Vision (OpenCV),
-                    Acoustic Audio ML, Spatial 3D AI, and PyTorch Geometric.
+                    PyTorch, TensorFlow, Scikit-learn, Siamese CNNs, YOLO11s,
+                    Depth Anything V2, BirdNET+, OpenCV, Spatial 3D &amp; Audio ML.
                   </p>
                 </div>
                 <div>
                   <h4 className="cv-subhead">Languages &amp; Data</h4>
                   <p className="cv-body">
-                    Python, TypeScript, JavaScript, C++, SQL, NumPy, Pandas,
-                    Jupyter Notebooks, and Algorithms &amp; Data Structures.
+                    Python, TypeScript, JavaScript, C++, SQL, NumPy, Pandas, DSA.
                   </p>
                 </div>
                 <div>
                   <h4 className="cv-subhead">Backend &amp; Deployment</h4>
                   <p className="cv-body">
-                    FastAPI, Next.js, React, Node.js, Express, REST APIs, Git &amp;
-                    GitHub, Vercel Deployments, Real-Time Audio Pipelines, and
-                    Interactive Web Frontends.
+                    FastAPI, Next.js, React, Node.js, Express, REST APIs, Git, Vercel.
                   </p>
                 </div>
               </div>
@@ -214,7 +206,9 @@ export function CvSection() {
                   <div key={project.id} className="cv-repo-line">
                     <div>
                       <div className="cv-repo-title">{project.title}</div>
-                      <p className="cv-repo-summary">{project.desc}</p>
+                      <p className="cv-repo-summary">
+                        {project.shortDomain} · {project.stack}
+                      </p>
                     </div>
                     <div className="project-row-links">
                       <a
@@ -260,17 +254,15 @@ export function CvSection() {
                 <div>
                   <h4 className="cv-subhead">Daily Self-Improvement</h4>
                   <p className="cv-body">
-                    Grounded realism about skill: thousands are ahead today, so I put
-                    in daily focused work on math, code, and engineering depth so my
-                    trajectory stays relentlessly upward.
+                    Thousands are ahead today—daily work on fundamentals, code, and
+                    shipping closes the gap.
                   </p>
                 </div>
                 <div>
                   <h4 className="cv-subhead">Company Building &amp; Team Harmony</h4>
                   <p className="cv-body">
-                    Focused on launching my own company by recruiting people who are
-                    best in their domains and keeping the team aligned in sync and free
-                    of internal conflict.
+                    Building my own company by aligning top domain specialists in sync
+                    without internal conflict.
                   </p>
                 </div>
               </div>

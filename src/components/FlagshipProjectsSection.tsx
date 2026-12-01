@@ -246,7 +246,7 @@ export function FlagshipProjectsSection({
 
       <div className="editorial-quote">
         <blockquote>
-          &ldquo;Anyone can build a demo that survives a screenshot; real engineering starts the hour a stranger clicks something you didn&rsquo;t rehearse.&rdquo;
+          &ldquo;Demos survive screenshots; real engineering starts when a stranger clicks something unrehearsed.&rdquo;
         </blockquote>
         <cite>Shipping rule · Live builds only</cite>
       </div>
@@ -255,9 +255,7 @@ export function FlagshipProjectsSection({
       <div className="archive-block">
         <div className="archive-toolbar-row">
           <h3 className="archive-title">Earlier Builds &amp; Explorations</h3>
-          <p className="project-meta">
-            Vetted for live functionality · Click any preview to inspect full-size
-          </p>
+          <p className="project-meta">Click any preview to inspect</p>
         </div>
 
         <div className="archive-ledger" id="projectsGrid">
@@ -346,9 +344,7 @@ export function FlagshipProjectsSection({
         </div>
 
         <div className="projects-footer-note">
-          <span>
-            Showing only live, end-to-end builds vetted for quality &amp; working deployment.
-          </span>
+          <span>Live, vetted end-to-end deployments only.</span>
           <div className="section-header-actions">
             <a
               href="https://vercel.com/apaarags-projects"

@@ -224,7 +224,7 @@ function TriSignalSchematic({
       </svg>
 
       <p className="rv-diagram-caption">
-        High model confidence does not imply clinician consensus. Separating these three signals makes blind spots auditable before automated action.
+        High confidence does not imply clinician consensus—separating all three exposes blind spots.
       </p>
     </SpotlightSurface>
   );
@@ -232,9 +232,9 @@ function TriSignalSchematic({
 
 export function ResearchSection() {
   const [activeSignal, setActiveSignal] = useState<SignalId | null>(null);
-  const [openStudyIds, setOpenStudyIds] = useState<string[]>(() =>
-    FEATURED_RESEARCH_PROJECT.sections.slice(0, 2).map((s) => s.id)
-  );
+  const [showStudyBreakdown, setShowStudyBreakdown] = useState(false);
+  const [openStudyIds, setOpenStudyIds] = useState<string[]>([]);
+  const [showLiterature, setShowLiterature] = useState(false);
   const [activeLitGroup, setActiveLitGroup] = useState<LiteratureGroup>('All');
   const [openRelevanceIds, setOpenRelevanceIds] = useState<Record<string, boolean>>({});
 
@@ -283,15 +283,13 @@ export function ResearchSection() {
           <p className="section-kicker">{RESEARCH_IDENTITY.kicker}</p>
           <h2 className="section-title">{RESEARCH_IDENTITY.heading}</h2>
         </div>
-        <p className="rv-header-meta">
-          Explainable AI · Uncertainty · Multi-Rater Medical Imaging
-        </p>
+        <p className="rv-header-meta">XAI · Uncertainty · Medical AI</p>
       </EditorialReveal>
 
       {/* 2. Research Identity Spread */}
       <EditorialReveal className="rv-identity-grid" delay={0.04}>
         <div className="rv-identity-main">
-          <p className="rv-kicker-serif">Primary Research Question</p>
+          <p className="rv-kicker-serif">Core Question</p>
           <h3 className="rv-question-heading">{RESEARCH_IDENTITY.primaryQuestion}</h3>
           <blockquote className="rv-philosophy-quote">
             &ldquo;{RESEARCH_IDENTITY.philosophy}&rdquo;
@@ -300,7 +298,7 @@ export function ResearchSection() {
         </div>
 
         <div className="rv-areas-col">
-          <p className="rv-kicker-serif">Research Intersection</p>
+          <p className="rv-kicker-serif">Focus Areas</p>
           <ul className="rv-areas-list">
             {RESEARCH_IDENTITY.areas.map((area, idx) => (
               <li key={area} className="rv-areas-item">
@@ -319,7 +317,7 @@ export function ResearchSection() {
         <EditorialReveal className="rv-study-head">
           <div>
             <p className="rv-kicker-serif">
-              Featured Study · {FEATURED_RESEARCH_PROJECT.subtitle}
+              Ongoing Study · {FEATURED_RESEARCH_PROJECT.subtitle}
             </p>
             <h3 className="rv-study-title">{FEATURED_RESEARCH_PROJECT.title}</h3>
             <p className="rv-study-overview">{FEATURED_RESEARCH_PROJECT.overview}</p>
@@ -367,179 +365,219 @@ export function ResearchSection() {
           />
         </div>
 
-        {/* 9-Part Architectural Research Accordion (Radix + Motion) */}
+        {/* Study Breakdown Toggle (concise by default, full 9 sections on click) */}
         <div className="rv-breakdown-toolbar">
-          <h4 className="rv-subheading">Study Structure &amp; Current Progress</h4>
-          <button
-            type="button"
-            className="rv-text-action vm-inline-icon-btn"
-            onClick={toggleAllStudySections}
-          >
-            <ChevronsUpDown size={14} strokeWidth={1.8} aria-hidden="true" />
-            <span>{allExpanded ? 'Collapse all sections' : 'Expand all sections'}</span>
-          </button>
+          <h4 className="rv-subheading">
+            Study Notes ({FEATURED_RESEARCH_PROJECT.sections.length} stages)
+          </h4>
+          <div className="section-header-actions">
+            {showStudyBreakdown && (
+              <button
+                type="button"
+                className="rv-text-action vm-inline-icon-btn"
+                onClick={toggleAllStudySections}
+              >
+                <ChevronsUpDown size={14} strokeWidth={1.8} aria-hidden="true" />
+                <span>{allExpanded ? 'Collapse details' : 'Expand details'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-dark-outline vm-inline-icon-btn"
+              aria-expanded={showStudyBreakdown}
+              onClick={() => setShowStudyBreakdown((prev) => !prev)}
+            >
+              <span>{showStudyBreakdown ? 'Hide Study Notes' : 'Read Study Notes'}</span>
+              <ChevronDown
+                size={14}
+                strokeWidth={1.9}
+                aria-hidden="true"
+                className={clsx('vm-chevron', showStudyBreakdown && 'is-rotated')}
+              />
+            </button>
+          </div>
         </div>
 
-        <Accordion.Root
-          type="multiple"
-          value={openStudyIds}
-          onValueChange={setOpenStudyIds}
-          className="rv-accordion"
-        >
-          {FEATURED_RESEARCH_PROJECT.sections.map((sec, index) => {
-            const isOpen = openStudyIds.includes(sec.id);
-            return (
-              <Accordion.Item
-                key={sec.id}
-                value={sec.id}
-                className={clsx('rv-accordion-item', isOpen && 'is-open')}
+        <AnimatePresence initial={false}>
+          {showStudyBreakdown && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+              style={{ overflow: 'hidden' }}
+            >
+              <Accordion.Root
+                type="multiple"
+                value={openStudyIds}
+                onValueChange={setOpenStudyIds}
+                className="rv-accordion"
               >
-                <Accordion.Header>
-                  <Accordion.Trigger className="rv-accordion-trigger">
-                    <div className="rv-accordion-left">
-                      <span className="rv-accordion-num tabular">
-                        {String(index + 1).padStart(2, '0')}.
-                      </span>
-                      <span className="rv-accordion-title">{sec.title}</span>
-                    </div>
+                {FEATURED_RESEARCH_PROJECT.sections.map((sec, index) => {
+                  const isOpen = openStudyIds.includes(sec.id);
+                  return (
+                    <Accordion.Item
+                      key={sec.id}
+                      value={sec.id}
+                      className={clsx('rv-accordion-item', isOpen && 'is-open')}
+                    >
+                      <Accordion.Trigger className="rv-accordion-trigger">
+                        <div className="rv-accordion-left">
+                          <span className="rv-accordion-num tabular">
+                            {String(index + 1).padStart(2, '0')}.
+                          </span>
+                          <span className="rv-accordion-title">{sec.title}</span>
+                        </div>
 
-                    <div className="rv-accordion-right">
-                      <StatusBadge status={sec.status} />
-                      <span className="rv-meta-sep" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="rv-accordion-state vm-accordion-chevron-wrap">
-                        <span>{isOpen ? 'Hide' : 'Read'}</span>
-                        <ChevronDown
-                          size={14}
-                          strokeWidth={1.9}
-                          aria-hidden="true"
-                          className={clsx('vm-chevron', isOpen && 'is-rotated')}
-                        />
-                      </span>
-                    </div>
-                  </Accordion.Trigger>
-                </Accordion.Header>
+                        <div className="rv-accordion-right">
+                          <StatusBadge status={sec.status} />
+                          <span className="rv-meta-sep" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="rv-accordion-state vm-accordion-chevron-wrap">
+                            <span>{isOpen ? 'Hide' : 'Read'}</span>
+                            <ChevronDown
+                              size={14}
+                              strokeWidth={1.9}
+                              aria-hidden="true"
+                              className={clsx('vm-chevron', isOpen && 'is-rotated')}
+                            />
+                          </span>
+                        </div>
+                      </Accordion.Trigger>
 
-                <p className="rv-accordion-summary">{sec.summary}</p>
+                      <p className="rv-accordion-summary">{sec.summary}</p>
 
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <Accordion.Content forceMount asChild>
-                      <motion.div
-                        className="rv-accordion-panel vm-accordion-motion"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
-                      >
-                        <p className="rv-accordion-details">{sec.details}</p>
-                      </motion.div>
-                    </Accordion.Content>
-                  )}
-                </AnimatePresence>
-              </Accordion.Item>
-            );
-          })}
-        </Accordion.Root>
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <Accordion.Content forceMount asChild>
+                            <motion.div
+                              className="rv-accordion-panel vm-accordion-motion"
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+                            >
+                              <p className="rv-accordion-details">{sec.details}</p>
+                            </motion.div>
+                          </Accordion.Content>
+                        )}
+                      </AnimatePresence>
+                    </Accordion.Item>
+                  );
+                })}
+              </Accordion.Root>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* 4. Curated Research Literature Library */}
+      {/* 4. Curated Research Literature Library (collapsed by default) */}
       <div className="rv-literature-block">
         <div className="rv-lit-header">
           <div>
-            <p className="rv-kicker-serif">Curated Research Library</p>
-            <h3 className="rv-subheading-lg">Foundational Papers Guiding This Work</h3>
+            <p className="rv-kicker-serif">Reading List</p>
+            <h3 className="rv-subheading-lg">
+              Foundational Papers ({RESEARCH_LITERATURE.length} Studied)
+            </h3>
             <p className="rv-lit-disclaimer">
-              Core literature studied and synthesized—authored by their respective researchers (0 self-authored publications claimed).
+              Key XAI, concept, and uncertainty papers guiding this work (0 self-authored claims).
             </p>
           </div>
 
-          <SegmentedControl
-            options={litFilterOptions}
-            value={activeLitGroup}
-            onChange={setActiveLitGroup}
-            layoutId="literature-filter-thumb"
-            ariaLabel="Filter curated literature by domain"
-          />
+          <button
+            type="button"
+            className="btn-dark-outline vm-inline-icon-btn"
+            aria-expanded={showLiterature}
+            onClick={() => setShowLiterature((prev) => !prev)}
+          >
+            <span>{showLiterature ? 'Hide Reading List' : 'Browse 10 Papers'}</span>
+            <ChevronDown
+              size={14}
+              strokeWidth={1.9}
+              aria-hidden="true"
+              className={clsx('vm-chevron', showLiterature && 'is-rotated')}
+            />
+          </button>
         </div>
 
-        <div className="rv-bib-ledger">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {filteredPapers.map((paper) => {
-              const relOpen = Boolean(openRelevanceIds[paper.id]);
-              return (
-                <motion.article
-                  key={paper.id}
-                  layout="position"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                  className="rv-bib-row"
-                >
-                  <div className="rv-bib-meta-col">
-                    <p className="rv-bib-year-topic tabular">
-                      <span className="rv-bib-topic">{paper.topicTag}</span> · {paper.year}
-                    </p>
-                    <p className="rv-bib-category">{paper.category} · Studied</p>
-                  </div>
+        <AnimatePresence initial={false}>
+          {showLiterature && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+              style={{ overflow: 'hidden' }}
+            >
+              <div style={{ marginBottom: 20 }}>
+                <SegmentedControl
+                  options={litFilterOptions}
+                  value={activeLitGroup}
+                  onChange={setActiveLitGroup}
+                  layoutId="literature-filter-thumb"
+                  ariaLabel="Filter curated literature by domain"
+                />
+              </div>
 
-                  <div className="rv-bib-body-col">
-                    <h4 className="rv-bib-title">{paper.title}</h4>
-                    <p className="rv-bib-authors">{paper.authors}</p>
-                    <p className="rv-bib-desc">{paper.description}</p>
+              <div className="rv-bib-ledger">
+                {filteredPapers.map((paper) => {
+                  const relOpen = Boolean(openRelevanceIds[paper.id]);
+                  return (
+                    <article key={paper.id} className="rv-bib-row">
+                      <div className="rv-bib-meta-col">
+                        <p className="rv-bib-year-topic tabular">
+                          <span className="rv-bib-topic">{paper.topicTag}</span> · {paper.year}
+                        </p>
+                        <p className="rv-bib-category">{paper.category}</p>
+                      </div>
 
-                    <AnimatePresence initial={false}>
-                      {relOpen && (
-                        <motion.p
-                          id={`lit-rel-${paper.id}`}
-                          className="rv-bib-relevance"
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                          style={{ overflow: 'hidden' }}
+                      <div className="rv-bib-body-col">
+                        <h4 className="rv-bib-title">{paper.title}</h4>
+                        <p className="rv-bib-desc">{paper.description}</p>
+
+                        {relOpen && (
+                          <p id={`lit-rel-${paper.id}`} className="rv-bib-relevance">
+                            <em className="rv-bib-rel-lead">Relevance — </em>
+                            {paper.relevance}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="rv-bib-actions">
+                        <button
+                          type="button"
+                          className="rv-text-action vm-inline-icon-btn"
+                          aria-expanded={relOpen}
+                          aria-controls={`lit-rel-${paper.id}`}
+                          onClick={() => toggleRelevance(paper.id)}
                         >
-                          <em className="rv-bib-rel-lead">Research relevance — </em>
-                          {paper.relevance}
-                        </motion.p>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                          <span>{relOpen ? 'Hide' : 'Relevance'}</span>
+                          <ChevronDown
+                            size={13}
+                            strokeWidth={1.9}
+                            aria-hidden="true"
+                            className={clsx('vm-chevron', relOpen && 'is-rotated')}
+                          />
+                        </button>
 
-                  <div className="rv-bib-actions">
-                    <button
-                      type="button"
-                      className="rv-text-action vm-inline-icon-btn"
-                      aria-expanded={relOpen}
-                      aria-controls={`lit-rel-${paper.id}`}
-                      onClick={() => toggleRelevance(paper.id)}
-                    >
-                      <span>{relOpen ? 'Hide note' : 'Relevance'}</span>
-                      <ChevronDown
-                        size={13}
-                        strokeWidth={1.9}
-                        aria-hidden="true"
-                        className={clsx('vm-chevron', relOpen && 'is-rotated')}
-                      />
-                    </button>
-
-                    <a
-                      href={paper.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="project-repo-link vm-inline-icon-link"
-                    >
-                      <span>Paper</span>
-                      <ArrowUpRight size={13} strokeWidth={1.85} aria-hidden="true" />
-                    </a>
-                  </div>
-                </motion.article>
-              );
-            })}
-          </AnimatePresence>
-        </div>
+                        <a
+                          href={paper.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="project-repo-link vm-inline-icon-link"
+                        >
+                          <span>Paper</span>
+                          <ArrowUpRight size={13} strokeWidth={1.85} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

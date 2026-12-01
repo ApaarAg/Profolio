@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { AnimatePresence, motion } from 'motion/react';
-import { CheckCircle2, CircleDashed, Clock3 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, CircleDashed, Clock3 } from 'lucide-react';
 import clsx from 'clsx';
 import {
   INCUBATION_JOURNEY,
@@ -255,6 +255,8 @@ export function VenturesSection() {
   const [activePillarId, setActivePillarId] = useState<string>(
     SURE_INITIATIVE.pillars[0].id
   );
+  const [showSureModules, setShowSureModules] = useState(false);
+  const [showRoadmap, setShowRoadmap] = useState(false);
 
   const activePillar = useMemo(
     () =>
@@ -268,15 +270,10 @@ export function VenturesSection() {
     []
   );
 
-  const pramanaItems: Array<[string, string]> = [
-    ['The Problem', PRAMANA_INITIATIVE.problem],
-    ['The Opportunity', PRAMANA_INITIATIVE.opportunity],
-    ['The Vision', PRAMANA_INITIATIVE.vision],
-    [
-      'Intended Users & Product Direction',
-      `${PRAMANA_INITIATIVE.intendedUsers} ${PRAMANA_INITIATIVE.productDirection}`,
-    ],
-  ];
+  const handleStageSelect = (pillarId: string) => {
+    setActivePillarId(pillarId);
+    setShowSureModules(true);
+  };
 
   return (
     <div className="container">
@@ -289,7 +286,7 @@ export function VenturesSection() {
         </div>
       </EditorialReveal>
 
-      {/* 2. Featured Initiative: PRAMANA */}
+      {/* 2. Featured Initiative: PRAMANA (concise 5-second overview) */}
       <div className="rv-pramana-block">
         <div className="rv-venture-top">
           <p className="rv-eyebrow">{PRAMANA_INITIATIVE.roleLabel}</p>
@@ -298,27 +295,16 @@ export function VenturesSection() {
         </div>
 
         <div className="rv-pramana-grid">
-          {pramanaItems.map(([label, body]) => (
-            <SpotlightSurface key={label} className="rv-pramana-cell vm-pramana-spotlight">
-              <h4 className="rv-cell-heading">{label}</h4>
-              <p className="rv-cell-body">{body}</p>
-            </SpotlightSurface>
-          ))}
-        </div>
-
-        <div className="rv-focus-wrap">
-          <p className="rv-eyebrow">Development Focus</p>
-          <ul className="rv-focus-grid">
-            {PRAMANA_INITIATIVE.developmentFocus.map((item, idx) => (
-              <li key={item} className="rv-focus-item">
-                <span className="rv-focus-num tabular">
-                  {String(idx + 1).padStart(2, '0')}.
-                </span>
-                <span className="rv-focus-text">{item}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="rv-disclaimer">{PRAMANA_INITIATIVE.disclaimer}</p>
+          <SpotlightSurface className="rv-pramana-cell vm-pramana-spotlight">
+            <h4 className="rv-cell-heading">Problem &amp; Direction</h4>
+            <p className="rv-cell-body">{PRAMANA_INITIATIVE.problem}</p>
+          </SpotlightSurface>
+          <SpotlightSurface className="rv-pramana-cell vm-pramana-spotlight">
+            <h4 className="rv-cell-heading">Stage &amp; Users</h4>
+            <p className="rv-cell-body">
+              {PRAMANA_INITIATIVE.intendedUsers} {PRAMANA_INITIATIVE.disclaimer}
+            </p>
+          </SpotlightSurface>
         </div>
       </div>
 
@@ -334,108 +320,163 @@ export function VenturesSection() {
 
         <SurePipelineSchematic
           activePillarId={activePillarId}
-          onSelectPillar={setActivePillarId}
+          onSelectPillar={handleStageSelect}
         />
 
-        <Tabs.Root
-          value={activePillarId}
-          onValueChange={setActivePillarId}
-          orientation="vertical"
-          className="rv-sure-explorer"
-        >
-          <Tabs.List
-            className="rv-sure-tabs"
-            aria-label="SURE technical framework components"
+        <div className="rv-breakdown-toolbar">
+          <p className="rv-progress-line">
+            {SURE_INITIATIVE.pillars.length} modular architecture components
+          </p>
+          <button
+            type="button"
+            className="btn-dark-outline vm-inline-icon-btn"
+            aria-expanded={showSureModules}
+            onClick={() => setShowSureModules((prev) => !prev)}
           >
-            {SURE_INITIATIVE.pillars.map((pillar, idx) => {
-              const active = pillar.id === activePillarId;
-              return (
-                <Tabs.Trigger
-                  key={pillar.id}
-                  value={pillar.id}
-                  onClick={() => setActivePillarId(pillar.id)}
-                  className={clsx('rv-sure-tab vm-sure-tab', active && 'is-active')}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="sure-active-rail"
-                      className="vm-sure-active-rail"
-                      transition={{ type: 'spring', stiffness: 450, damping: 36 }}
-                    />
-                  )}
-                  <span className="rv-sure-tab-num tabular">
-                    {String(idx + 1).padStart(2, '0')}.
-                  </span>
-                  <span className="rv-sure-tab-name">{pillar.title}</span>
-                  <span className="rv-sure-tab-phase">{pillar.phase}</span>
-                </Tabs.Trigger>
-              );
-            })}
-          </Tabs.List>
+            <span>{showSureModules ? 'Hide Modules' : 'Explore 8 Modules'}</span>
+            <ChevronDown
+              size={14}
+              strokeWidth={1.9}
+              aria-hidden="true"
+              className={clsx('vm-chevron', showSureModules && 'is-rotated')}
+            />
+          </button>
+        </div>
 
-          <SpotlightSurface className="rv-sure-detail">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activePillar.id}
-                role="tabpanel"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+        <AnimatePresence initial={false}>
+          {showSureModules && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+              style={{ overflow: 'hidden' }}
+            >
+              <Tabs.Root
+                value={activePillarId}
+                onValueChange={setActivePillarId}
+                orientation="vertical"
+                className="rv-sure-explorer"
               >
-                <p className="rv-eyebrow">SURE Module · {activePillar.phase}</p>
-                <h4 className="rv-sure-detail-title">{activePillar.title}</h4>
-                <p className="rv-sure-detail-summary">{activePillar.summary}</p>
-                <ul className="rv-sure-spec-list">
-                  {activePillar.specifications.map((spec) => (
-                    <li key={spec} className="rv-sure-spec-item">
-                      {spec}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            </AnimatePresence>
-          </SpotlightSurface>
-        </Tabs.Root>
+                <Tabs.List
+                  className="rv-sure-tabs"
+                  aria-label="SURE technical framework components"
+                >
+                  {SURE_INITIATIVE.pillars.map((pillar, idx) => {
+                    const active = pillar.id === activePillarId;
+                    return (
+                      <Tabs.Trigger
+                        key={pillar.id}
+                        value={pillar.id}
+                        onClick={() => setActivePillarId(pillar.id)}
+                        className={clsx('rv-sure-tab vm-sure-tab', active && 'is-active')}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="sure-active-rail"
+                            className="vm-sure-active-rail"
+                            transition={{ type: 'spring', stiffness: 450, damping: 36 }}
+                          />
+                        )}
+                        <span className="rv-sure-tab-num tabular">
+                          {String(idx + 1).padStart(2, '0')}.
+                        </span>
+                        <span className="rv-sure-tab-name">{pillar.title}</span>
+                        <span className="rv-sure-tab-phase">{pillar.phase}</span>
+                      </Tabs.Trigger>
+                    );
+                  })}
+                </Tabs.List>
+
+                <SpotlightSurface className="rv-sure-detail">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={activePillar.id}
+                      role="tabpanel"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+                    >
+                      <p className="rv-eyebrow">SURE Module · {activePillar.phase}</p>
+                      <h4 className="rv-sure-detail-title">{activePillar.title}</h4>
+                      <p className="rv-sure-detail-summary">{activePillar.summary}</p>
+                      <ul className="rv-sure-spec-list">
+                        {activePillar.specifications.map((spec) => (
+                          <li key={spec} className="rv-sure-spec-item">
+                            {spec}
+                          </li>
+                        ))}
+                      </ul>
+                    </motion.div>
+                  </AnimatePresence>
+                </SpotlightSurface>
+              </Tabs.Root>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* 4. Incubation Journey (7-Step Visual Timeline) */}
+      {/* 4. Incubation Journey (compact summary by default, full 7 steps on click) */}
       <div className="rv-journey-block">
         <div className="rv-journey-head">
           <div>
-            <p className="rv-eyebrow">Execution Roadmap · Honest Stage Tracking</p>
-            <h3 className="rv-subheading-lg">Incubation Journey</h3>
+            <p className="rv-eyebrow">Execution Status</p>
+            <h3 className="rv-subheading-lg">Incubation Roadmap</h3>
           </div>
-          <p className="rv-progress-line tabular">
-            {journeyCounts.Completed} completed · {journeyCounts['In Progress']} in progress ·{' '}
-            {journeyCounts.Planned} planned
-          </p>
+          <div className="section-header-actions">
+            <p className="rv-progress-line tabular">
+              {journeyCounts.Completed} completed · {journeyCounts['In Progress']} active ·{' '}
+              {journeyCounts.Planned} planned
+            </p>
+            <button
+              type="button"
+              className="btn-dark-outline vm-inline-icon-btn"
+              aria-expanded={showRoadmap}
+              onClick={() => setShowRoadmap((prev) => !prev)}
+            >
+              <span>{showRoadmap ? 'Hide Steps' : 'View 7 Steps'}</span>
+              <ChevronDown
+                size={14}
+                strokeWidth={1.9}
+                aria-hidden="true"
+                className={clsx('vm-chevron', showRoadmap && 'is-rotated')}
+              />
+            </button>
+          </div>
         </div>
 
-        <ol className="rv-timeline">
-          {INCUBATION_JOURNEY.map((milestone, idx) => (
-            <motion.li
-              key={milestone.step}
-              className={`rv-timeline-item is-${milestone.status.toLowerCase().replace(/\s+/g, '-')}`}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.28, delay: idx * 0.035, ease: EDITORIAL_EASE }}
+        <AnimatePresence initial={false}>
+          {showRoadmap && (
+            <motion.ol
+              className="rv-timeline"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+              style={{ overflow: 'hidden' }}
             >
-              <div className="rv-timeline-step-col">
-                <span className="rv-timeline-step tabular">
-                  Step {String(milestone.step).padStart(2, '0')}.
-                </span>
-                <TimelineStatusBadge status={milestone.status} />
-              </div>
+              {INCUBATION_JOURNEY.map((milestone) => (
+                <li
+                  key={milestone.step}
+                  className={`rv-timeline-item is-${milestone.status.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  <div className="rv-timeline-step-col">
+                    <span className="rv-timeline-step tabular">
+                      Step {String(milestone.step).padStart(2, '0')}.
+                    </span>
+                    <TimelineStatusBadge status={milestone.status} />
+                  </div>
 
-              <div className="rv-timeline-content">
-                <h4 className="rv-timeline-title">{milestone.title}</h4>
-                <p className="rv-timeline-summary">{milestone.summary}</p>
-              </div>
-            </motion.li>
-          ))}
-        </ol>
+                  <div className="rv-timeline-content">
+                    <h4 className="rv-timeline-title">{milestone.title}</h4>
+                    <p className="rv-timeline-summary">{milestone.summary}</p>
+                  </div>
+                </li>
+              ))}
+            </motion.ol>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

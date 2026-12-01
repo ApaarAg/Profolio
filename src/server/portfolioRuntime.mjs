@@ -247,6 +247,7 @@ async function deliverViaResend(apiKey, payload, id, receivedAt) {
 
   const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
@@ -277,6 +278,7 @@ async function deliverViaResend(apiKey, payload, id, receivedAt) {
 async function deliverViaWeb3Forms(accessKey, payload, id) {
   const resp = await fetch('https://api.web3forms.com/submit', {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
@@ -299,6 +301,7 @@ async function deliverViaWeb3Forms(accessKey, payload, id) {
 async function deliverViaWebhook(webhookUrl, record) {
   const resp = await fetch(webhookUrl, {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(record),
   });
@@ -345,8 +348,11 @@ export async function processContactSubmission(rawBody, baseDir = process.cwd())
           emailConfigured: true,
         },
       };
-    } catch {
-      // Fall back to saved/mailto receipt if external email delivery is misconfigured or temporarily unavailable.
+    } catch (err) {
+      console.error(
+        '[contact] Resend delivery failed, using fallback:',
+        err instanceof Error ? err.message : String(err)
+      );
     }
   }
 
@@ -363,8 +369,11 @@ export async function processContactSubmission(rawBody, baseDir = process.cwd())
           emailConfigured: true,
         },
       };
-    } catch {
-      // Fall back to saved/mailto receipt if external email delivery is misconfigured or temporarily unavailable.
+    } catch (err) {
+      console.error(
+        '[contact] Web3Forms delivery failed, using fallback:',
+        err instanceof Error ? err.message : String(err)
+      );
     }
   }
 
@@ -381,8 +390,11 @@ export async function processContactSubmission(rawBody, baseDir = process.cwd())
           emailConfigured: true,
         },
       };
-    } catch {
-      // Fall back to saved/mailto receipt if external webhook delivery is unavailable.
+    } catch (err) {
+      console.error(
+        '[contact] Webhook delivery failed, using fallback:',
+        err instanceof Error ? err.message : String(err)
+      );
     }
   }
 

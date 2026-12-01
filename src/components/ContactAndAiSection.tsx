@@ -74,7 +74,7 @@ export function ContactAndAiSection({
             <p className="rv-eyebrow">Direct Inquiry</p>
             <h3 className="rv-subheading-lg">Send a Message</h3>
             <p className="ct-panel-lead">
-              For AI/ML engineering roles, research discussions around Pramana &amp; SURE, or collaboration.
+              For AI/ML roles, Pramana &amp; SURE, or collaboration.
             </p>
           </div>
           <ContactFormCard idPrefix="section-contact" />
@@ -82,10 +82,10 @@ export function ContactAndAiSection({
 
         <div className="ct-panel" id="ask-ai">
           <div className="ct-panel-head">
-            <p className="rv-eyebrow">Interactive Knowledge Assistant</p>
+            <p className="rv-eyebrow">Interactive Assistant</p>
             <h3 className="rv-subheading-lg">Ask AI About My Work</h3>
             <p className="ct-panel-lead">
-              Query my flagship Vercel deployments, technical stack, research motivation, or Batch of 2024-2028 background.
+              Query my flagship apps, stack, research, or Batch of 2024-2028 background.
             </p>
           </div>
           <AskAiTerminalPanel

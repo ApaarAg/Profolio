@@ -21,8 +21,7 @@ export interface ProcessStep {
 export const PROCESS_IDENTITY = {
   kicker: 'Methodology',
   heading: 'Our Process',
-  subheading:
-    'A structured four-stage branding system translating raw market insight into coherent identity, visual craft, and production launch.',
+  subheading: 'Four-stage system from market insight to production launch.',
 } as const;
 
 export const PROCESS_STEPS: ProcessStep[] = [
@@ -30,19 +29,17 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'discovery',
     stepNumber: '01',
     title: 'Discovery',
-    subtitle: 'Signal Extraction & Competitive Audit',
+    subtitle: 'Signal Extraction & Audit',
     cadence: 'Phase 01 · Weeks 01–02',
     summary:
-      'Every durable brand starts by stripping away assumptions. We audit existing customer perceptions, founder conviction, and category whitespace before framing a single visual direction.',
-    guidingQuestion:
-      'What undeniable truth separates this company from everyone else competing for attention?',
+      'Audit customer perceptions, founder conviction, and category whitespace before setting direction.',
+    guidingQuestion: 'What undeniable truth separates this company from everyone else?',
     deliverables: [
-      'Stakeholder interviews & founder conviction synthesis',
-      'Category audit mapping visual clichés & messaging gaps',
-      'Audience friction diagnostic & core value hypothesis',
+      'Founder interviews & conviction brief',
+      'Category audit & cliché mapping',
+      'Audience friction & value hypothesis',
     ],
-    outcome:
-      'A shared Evidence Brief aligning leadership around real customer tension rather than internal opinion.',
+    outcome: 'A shared Evidence Brief grounding strategy in customer reality.',
     allocations: [
       { label: 'Research & Interviews', percentage: 72 },
       { label: 'Competitive Mapping', percentage: 28 },
@@ -52,19 +49,17 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'strategy',
     stepNumber: '02',
     title: 'Strategy',
-    subtitle: 'Positioning Architecture & Verbal Thesis',
+    subtitle: 'Positioning & Verbal Thesis',
     cadence: 'Phase 02 · Weeks 03–04',
     summary:
-      'With research distilled, we define the brand stance, narrative hierarchy, and voice principles so every product surface, pitch, and campaign speaks with one unmistakable point of view.',
-    guidingQuestion:
-      'If a buyer remembers one sentence about the brand six months later, what should it be?',
+      'Define brand stance, messaging hierarchy, and voice rules so every surface speaks clearly.',
+    guidingQuestion: 'What single sentence should a buyer remember six months later?',
     deliverables: [
-      'Brand positioning thesis & category differentiation matrix',
-      'Messaging hierarchy tailored to primary decision-makers',
-      'Editorial voice rules, lexicon boundaries & naming calibration',
+      'Positioning thesis & differentiation matrix',
+      'Decision-maker messaging hierarchy',
+      'Editorial voice & naming rules',
     ],
-    outcome:
-      'A decisive Brand Playbook governing tone, claims, and hierarchy across product and marketing teams.',
+    outcome: 'A decisive Brand Playbook governing tone and claims.',
     allocations: [
       { label: 'Positioning & Architecture', percentage: 64 },
       { label: 'Verbal Systems', percentage: 36 },
@@ -74,19 +69,17 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'design',
     stepNumber: '03',
     title: 'Design',
-    subtitle: 'Visual Grammar, Typography & Motion Craft',
+    subtitle: 'Typography, UI & Motion Craft',
     cadence: 'Phase 03 · Weeks 05–07',
     summary:
-      'Strategy becomes tactile here. We compose typographic pairing, surface contrast, grid proportions, art direction, and restrained motion choreography into a cohesive design system.',
-    guidingQuestion:
-      'How should the brand feel within three seconds—before a visitor reads a single paragraph?',
+      'Translate strategy into typography, surface contrast, grid systems, and restrained motion.',
+    guidingQuestion: 'How should the brand feel within three seconds before reading?',
     deliverables: [
-      'Visual identity system: typography, monochrome/color tokens & grids',
-      'Interactive component grammar, iconography & state transitions',
-      'Key flagship page prototypes validated across desktop & mobile',
+      'Typography, color tokens & grids',
+      'Interactive UI & motion grammar',
+      'Desktop & mobile flagship prototypes',
     ],
-    outcome:
-      'A documented UI & Identity System engineered for immediate legibility, contrast, and visual distinction.',
+    outcome: 'A documented UI system built for legibility and contrast.',
     allocations: [
       { label: 'Visual Identity & UI', percentage: 68 },
       { label: 'Motion & Prototyping', percentage: 32 },
@@ -96,19 +89,17 @@ export const PROCESS_STEPS: ProcessStep[] = [
     id: 'deployment',
     stepNumber: '04',
     title: 'Deployment',
-    subtitle: 'Production Engineering & Launch Stewardship',
+    subtitle: 'Engineering & Live Launch',
     cadence: 'Phase 04 · Weeks 08–10',
     summary:
-      'A brand only earns equity when shipped live. We translate approved design tokens into clean production code, verify accessibility and performance, and equip your team to scale cleanly.',
-    guidingQuestion:
-      'Does the shipped live experience preserve every detail of the strategy under real traffic?',
+      'Turn approved tokens into accessible, fast production code ready for team handoff.',
+    guidingQuestion: 'Does the live release preserve every detail under real traffic?',
     deliverables: [
-      'Production component implementation with semantic accessibility & SEO',
-      'Cross-viewport QA, interaction verification & asset optimization',
-      'Launch kit, token documentation & editorial governance handoff',
+      'Production components, A11y & SEO',
+      'Cross-viewport QA & asset tuning',
+      'Launch kit & governance handoff',
     ],
-    outcome:
-      'A fast, verified production release backed by reusable architecture that internal teams can extend cleanly.',
+    outcome: 'A verified live build backed by clean, reusable architecture.',
     allocations: [
       { label: 'Engineering & QA', percentage: 75 },
       { label: 'Documentation & Handoff', percentage: 25 },
