@@ -96,7 +96,8 @@ cp .env.example .env
 
 | Variable | Description |
 | :--- | :--- |
-| `GEMINI_API_KEY` | **Required for Ask AI.** Server-side Gemini API key used by `/api/chat`. |
+| `GEMINI_API_KEY` | **Primary Ask AI provider.** Server-side Gemini API key used by `/api/chat`. |
+| `OPENROUTER_API_KEY` | **Optional Ask AI fallback.** Server-side OpenRouter key; the backend uses its free-model router only after Gemini attempts fail or time out. Free usage has provider rate limits. |
 | `RESEND_API_KEY` | **Optional for Contact Me emails on Vercel.** Sends form messages directly to `CONTACT_TO_EMAIL`. |
 | `WEB3FORMS_ACCESS_KEY` | **Optional alternative to Resend** for forwarding Contact Me messages to email. |
 | `CONTACT_TO_EMAIL` | Destination inbox for Contact Me emails (defaults to `apaaragarwal117@gmail.com`). |

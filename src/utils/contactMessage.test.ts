@@ -33,5 +33,7 @@ test('validateContactPayload rejects missing name, invalid email, or empty topic
 test('isTransientModelError distinguishes temporary service errors from invalid requests', () => {
   assert.equal(isTransientModelError(new Error('503 high demand')), true);
   assert.equal(isTransientModelError(new Error('Request timed out')), true);
+  assert.equal(isTransientModelError(Object.assign(new Error('Service unavailable'), { status: 503 })), true);
   assert.equal(isTransientModelError(new Error('403 PERMISSION_DENIED')), false);
+  assert.equal(isTransientModelError(Object.assign(new Error('Unauthorized'), { status: 401 })), false);
 });

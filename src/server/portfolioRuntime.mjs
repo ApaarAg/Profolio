@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { randomUUID } from 'crypto';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 
 export const PORTFOLIO_SYSTEM_INSTRUCTION = `You are the interactive AI assistant on Apaar Agarwal's personal portfolio (GitHub: https://github.com/ApaarAg, Vercel: https://vercel.com/apaarags-projects, Email: apaaragarwal117@gmail.com).
@@ -130,13 +131,20 @@ export function validateContactPayload(body) {
 
 export function isTransientModelError(err) {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  const status = Number(err?.status ?? err?.statusCode ?? 0);
   if (
     msg.includes('api_key_invalid') ||
     msg.includes('permission_denied') ||
     msg.includes('403') ||
-    msg.includes('400')
+    msg.includes('400') ||
+    status === 400 ||
+    status === 401 ||
+    status === 403
   ) {
     return false;
+  }
+  if (status === 408 || status === 425 || status === 429 || status >= 500) {
+    return true;
   }
   return (
     msg.includes('503') ||
@@ -155,7 +163,9 @@ export function isTransientModelError(err) {
 export function getHealthPayload() {
   return {
     ok: true,
-    chatConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    chatConfigured: Boolean(
+      process.env.GEMINI_API_KEY?.trim() || process.env.OPENROUTER_API_KEY?.trim()
+    ),
     contactEmailConfigured: Boolean(
       process.env.RESEND_API_KEY?.trim() ||
         process.env.WEB3FORMS_ACCESS_KEY?.trim() ||
@@ -179,7 +189,7 @@ export async function generateWithTimeout(generate, timeoutMs = 25000) {
       new Promise((_, reject) => {
         timer = setTimeout(() => {
           controller.abort();
-          reject(new Error('Gemini request timed out.'));
+          reject(new Error('AI provider request timed out.'));
         }, timeoutMs);
       }),
     ]);
@@ -416,24 +426,31 @@ export async function processChatSubmission(rawBody) {
     return { status: 400, body: { error: parsed.error } };
   }
 
+  const requestId = randomUUID();
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey && !openRouterKey) {
     return {
       status: 503,
-      body: { error: 'Ask AI is temporarily unavailable. Please try again later.' },
+      body: {
+        error: 'Ask AI is temporarily unavailable. Please try again later.',
+        requestId,
+      },
     };
   }
 
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-      timeout: 26000,
-      retryOptions: { attempts: 1 },
-    },
-  });
+  const ai = apiKey
+    ? new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+          timeout: 26000,
+          retryOptions: { attempts: 1 },
+        },
+      })
+    : null;
 
   const contents = [
     ...parsed.history.map((turn) => ({
@@ -446,95 +463,145 @@ export async function processChatSubmission(rawBody) {
     },
   ];
 
-  const attempts = [
-    { model: 'gemini-4-hydrogen', useLowThinking: true },
-    { model: 'gemini-3.1-flash-lite', useLowThinking: false },
-  ];
-
-  try {
-    const { response, model } = await generateWithTimeout(async (abortSignal) => {
-      let lastError = null;
-      for (let i = 0; i < attempts.length; i++) {
-        const { model, useLowThinking } = attempts[i];
-        try {
-          const response = await ai.models.generateContent({
-            model,
+  const attempts = [];
+  if (ai) {
+    attempts.push(
+      {
+        provider: 'Gemini',
+        model: 'gemini-3.1-flash-lite',
+        timeoutMs: 8000,
+        generate: (abortSignal) =>
+          ai.models.generateContent({
+            model: 'gemini-3.1-flash-lite',
             contents,
             config: {
               systemInstruction: PORTFOLIO_SYSTEM_INSTRUCTION,
               abortSignal,
-              ...(useLowThinking
-                ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-                : {}),
+              maxOutputTokens: 512,
             },
-          });
-          if ((response.text ?? '').trim()) {
-            return { response, model };
-          }
-          lastError = new Error('Model returned an empty response.');
-        } catch (err) {
-          lastError = err;
-          if (abortSignal.aborted || !isTransientModelError(err)) {
-            throw err;
-          }
-        }
-
-        if (i < attempts.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 200));
-        }
-      }
-      throw lastError ?? new Error('Unable to reach Gemini service right now.');
-    }, 25000);
-
-    return { status: 200, body: { reply: response.text.trim(), model } };
-  } catch (err) {
-    let errMsg =
-      err instanceof Error ? err.message : 'Unable to reach Gemini service right now.';
-    try {
-      const parsedErr = JSON.parse(errMsg);
-      if (parsedErr?.error?.message) {
-        errMsg = parsedErr.error.message;
-      }
-    } catch {
-      // Keep plain error message as-is
-    }
-
-    if (
-      errMsg.includes('API_KEY_INVALID') ||
-      errMsg.includes('PERMISSION_DENIED') ||
-      errMsg.includes('403')
-    ) {
-      return {
-        status: 403,
-        body: { error: 'Ask AI is temporarily unavailable. Please try again later.' },
-      };
-    }
-
-    const normalizedError = errMsg.toLowerCase();
-    if (
-      normalizedError.includes('timed out') ||
-      normalizedError.includes('timeout') ||
-      normalizedError.includes('deadline exceeded')
-    ) {
-      return {
-        status: 503,
-        body: { error: 'The assistant is taking longer than expected. Please try again.' },
-      };
-    }
-
-    const isUnavailable =
-      normalizedError.includes('high demand') ||
-      normalizedError.includes('unavailable') ||
-      normalizedError.includes('resource_exhausted') ||
-      normalizedError.includes('429') ||
-      normalizedError.includes('503');
-    return {
-      status: isUnavailable ? 503 : 502,
-      body: {
-        error: isUnavailable
-          ? 'Ask AI is busy right now. Please try again shortly.'
-          : "I couldn't get an answer just now. Please try again.",
+          }),
+        getText: (response) => response.text,
       },
-    };
+      {
+        provider: 'Gemini',
+        model: 'gemini-4-hydrogen',
+        timeoutMs: 7000,
+        generate: (abortSignal) =>
+          ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents,
+            config: {
+              systemInstruction: PORTFOLIO_SYSTEM_INSTRUCTION,
+              abortSignal,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+              maxOutputTokens: 512,
+            },
+          }),
+        getText: (response) => response.text,
+      }
+    );
   }
+
+  if (openRouterKey) {
+    const messages = [
+      { role: 'system', content: PORTFOLIO_SYSTEM_INSTRUCTION },
+      ...parsed.history.map((turn) => ({
+        role: turn.role === 'model' ? 'assistant' : 'user',
+        content: turn.text,
+      })),
+      { role: 'user', content: parsed.message },
+    ];
+    attempts.push({
+      provider: 'OpenRouter',
+      model: 'openrouter/free',
+      timeoutMs: 8000,
+      generate: async (abortSignal) => {
+        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${openRouterKey}`,
+            'Content-Type': 'application/json',
+            'X-Title': 'Apaar Portfolio Ask AI',
+          },
+          body: JSON.stringify({
+            model: 'openrouter/free',
+            messages,
+            max_tokens: 512,
+            stream: false,
+          }),
+          signal: abortSignal,
+        });
+        if (!response.ok) {
+          const error = new Error(`OpenRouter request failed (${response.status}).`);
+          error.status = response.status;
+          throw error;
+        }
+        return response.json();
+      },
+      getText: (response) => {
+        const content = response.choices?.[0]?.message?.content;
+        return typeof content === 'string'
+          ? content
+          : Array.isArray(content)
+            ? content.map((part) => part.text ?? '').join('')
+            : '';
+      },
+    });
+  }
+
+  let lastError = null;
+  let timedOut = false;
+  const failedProviders = new Set();
+  for (const attempt of attempts) {
+    if (failedProviders.has(attempt.provider)) continue;
+    try {
+      const response = await generateWithTimeout(attempt.generate, attempt.timeoutMs);
+      const reply = String(attempt.getText(response) ?? '').trim();
+      if (reply) {
+        return {
+          status: 200,
+          body: { reply, model: attempt.model, requestId },
+        };
+      }
+      lastError = new Error('Model returned an empty response.');
+    } catch (err) {
+      lastError = err;
+      const normalizedError = (err instanceof Error ? err.message : String(err)).toLowerCase();
+      const status = Number(err?.status ?? err?.statusCode ?? 0) || null;
+      timedOut ||=
+        normalizedError.includes('timed out') ||
+        normalizedError.includes('timeout') ||
+        normalizedError.includes('aborted');
+      console.warn('[api/chat] provider attempt failed', {
+        requestId,
+        provider: attempt.provider,
+        model: attempt.model,
+        status,
+        errorName: err instanceof Error ? err.name : 'UnknownError',
+        timedOut: normalizedError.includes('timeout') || normalizedError.includes('timed out'),
+      });
+      if (!isTransientModelError(err)) failedProviders.add(attempt.provider);
+    }
+    if (attempt !== attempts.at(-1)) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+
+  const normalizedError = (
+    lastError instanceof Error ? lastError.message : String(lastError ?? '')
+  ).toLowerCase();
+  const isTimeout =
+    timedOut ||
+    normalizedError.includes('timeout') ||
+    normalizedError.includes('timed out') ||
+    normalizedError.includes('deadline exceeded');
+  return {
+    status: 503,
+    body: {
+      error: isTimeout
+        ? 'The assistant is taking longer than expected. Please try again.'
+        : 'Ask AI is temporarily unavailable. Please try again shortly.',
+      requestId,
+    },
+  };
 }

@@ -29,16 +29,24 @@ export type ContactSubmissionResult =
 
 export type ChatSubmissionResult =
   | {
-      status: number;
+      status: 200;
       body: {
         reply: string;
         model: string;
+        requestId: string;
       };
     }
   | {
-      status: number;
+      status: 400;
       body: {
         error: string;
+      };
+    }
+  | {
+      status: 503;
+      body: {
+        error: string;
+        requestId?: string;
       };
     };
 
