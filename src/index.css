@@ -87,6 +87,15 @@
   border-radius: 8px;
 }
 
+.rv-identity-grid.is-compact-grid {
+  padding: 24px 0 28px;
+}
+
+.rv-identity-grid.is-collapsed-grid {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
 /* Status icons & inline link/button alignment */
 .vm-status-icon {
   margin-right: 6px;
@@ -250,12 +259,12 @@
 .proc-root {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 22px;
 }
 
 .proc-track-wrap {
   position: relative;
-  padding-top: 12px;
+  padding-top: 8px;
 }
 
 .proc-rail-bg {
@@ -263,7 +272,7 @@
   height: 2px;
   width: 100%;
   background: rgba(255, 255, 255, 0.14);
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   overflow: hidden;
 }
 
@@ -277,7 +286,7 @@
 .proc-step-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
 }
 
 .proc-step-trigger {
@@ -286,7 +295,7 @@
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  padding: 14px 12px 18px;
+  padding: 10px 12px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   color: #8f8f8f;
   transition: color 160ms ease, background-color 160ms ease;
@@ -361,19 +370,19 @@
 .proc-stage-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  gap: 36px;
+  gap: 28px;
   align-items: stretch;
 }
 
 .proc-visual-panel {
-  padding: 24px;
+  padding: 20px;
   background: #101010;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
 }
 
 .proc-visual-top {
@@ -400,12 +409,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 224px;
+  min-height: 184px;
 }
 
 .proc-svg {
   width: 100%;
-  max-width: 380px;
+  max-width: 340px;
   height: auto;
   display: block;
 }
@@ -421,7 +430,7 @@
 }
 
 .proc-detail-panel {
-  padding: 28px;
+  padding: 22px 24px;
   background: #101010;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
@@ -434,7 +443,7 @@
 .proc-detail-inner {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   height: 100%;
 }
 

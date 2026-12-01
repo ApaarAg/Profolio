@@ -4,9 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { ScrollProgressRail } from './components/ui/MotionPrimitives';
 import { EditorialCursor } from './components/ui/EditorialCursor';
 import { ScrollDepthOrb, ScrollKineticRibbon } from './components/ui/ScrollEffects';
-import { ResearchSection } from './components/ResearchSection';
-import { VenturesSection } from './components/VenturesSection';
-import { ProcessSection } from './components/ProcessSection';
+import { StartupResearchSection } from './components/StartupResearchSection';
 import { FlagshipProjectsSection } from './components/FlagshipProjectsSection';
 import { CvSection } from './components/CvSection';
 import { ContactAndAiSection } from './components/ContactAndAiSection';
@@ -23,18 +21,14 @@ export default function App() {
 
   const [mountedTargets, setMountedTargets] = useState<{
     scrollRibbon: HTMLElement | null;
-    research: HTMLElement | null;
-    ventures: HTMLElement | null;
-    process: HTMLElement | null;
     projects: HTMLElement | null;
+    startupResearch: HTMLElement | null;
     cv: HTMLElement | null;
     contact: HTMLElement | null;
   }>({
     scrollRibbon: null,
-    research: null,
-    ventures: null,
-    process: null,
     projects: null,
+    startupResearch: null,
     cv: null,
     contact: null,
   });
@@ -42,10 +36,8 @@ export default function App() {
   useEffect(() => {
     setMountedTargets({
       scrollRibbon: document.getElementById('scrollRibbon'),
-      research: document.getElementById('research'),
-      ventures: document.getElementById('ventures'),
-      process: document.getElementById('process'),
       projects: document.getElementById('projects'),
+      startupResearch: document.getElementById('startup-research'),
       cv: document.getElementById('cv'),
       contact: document.getElementById('contact'),
     });
@@ -79,15 +71,6 @@ export default function App() {
       {mountedTargets.scrollRibbon &&
         createPortal(<ScrollKineticRibbon />, mountedTargets.scrollRibbon)}
 
-      {mountedTargets.research &&
-        createPortal(<ResearchSection />, mountedTargets.research)}
-
-      {mountedTargets.ventures &&
-        createPortal(<VenturesSection />, mountedTargets.ventures)}
-
-      {mountedTargets.process &&
-        createPortal(<ProcessSection />, mountedTargets.process)}
-
       {mountedTargets.projects &&
         createPortal(
           <FlagshipProjectsSection
@@ -95,6 +78,9 @@ export default function App() {
           />,
           mountedTargets.projects
         )}
+
+      {mountedTargets.startupResearch &&
+        createPortal(<StartupResearchSection />, mountedTargets.startupResearch)}
 
       {mountedTargets.cv && createPortal(<CvSection />, mountedTargets.cv)}
 
